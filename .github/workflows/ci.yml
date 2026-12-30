@@ -1,0 +1,50 @@
+name: CI Quality & Security Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, Tests, Build & Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9b6831 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (frozen lockfile)
+        run: npm ci
+
+      - name: Run strict TypeScript check
+        run: npm run typecheck
+
+      - name: Run deterministic offline test suite
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Audit npm dependencies (zero vulnerability gate)
+        run: npm audit --audit-level=low
+
+      - name: Verify zero secret leaks in dist bundle
+        run: |
+          if grep -rnE "GEMINI_API_KEY|AIzaSy|@google/genai|generativelanguage" dist/; then
+            echo "ERROR: Secret or client-side AI SDK reference detected in dist/"
+            exit 1
+          fi

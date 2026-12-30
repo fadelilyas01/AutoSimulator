@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  /* Surfaces — Matte Asphalt & Cool Slate (90%) */
+  --color-canvas-bg: #111317;
+  --color-surface: #181b21;
+  --color-surface-elevated: #22262e;
+  --color-surface-hover: #2a2f3a;
+
+  /* Borders & Text Hierarchy (8%) */
+  --color-border-subtle: #2b313c;
+  --color-border-strong: #3d4554;
+  --color-text-primary: #f1f3f5;
+  --color-text-secondary: #b4bcc8;
+  --color-text-muted: #7e8796;
+
+  /* Single Brand Accent — Road-Sign Emerald (2%) */
+  --color-accent: #10b981;
+  --color-accent-hover: #0ea571;
+
+  /* Semantic Muted Status Colors */
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #3b82f6;
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--color-canvas-bg);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  canvas {
+    touch-action: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-padding {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

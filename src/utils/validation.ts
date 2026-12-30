@@ -1,0 +1,93 @@
+import { DEFAULT_PROGRESS, UserProgress } from '../types';
+
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_WEAK_QUESTIONS = 200;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function toSafeNonNegativeInt(value: unknown, fallback = 0): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return fallback;
+  }
+  return Math.min(Math.floor(value), 1_000_000);
+}
+
+/**
+ * Runtime validation and sanitization for persisted UserProgress.
+ * Prevents prototype pollution and corrupted localStorage payloads.
+ */
+export function parseUserProgress(raw: string): UserProgress {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainRecord(parsed)) {
+      return { ...DEFAULT_PROGRESS };
+    }
+
+    const categoryStats: Record<string, { answered: number; correct: number }> = {};
+    if (isPlainRecord(parsed.categoryStats)) {
+      for (const [key, entry] of Object.entries(parsed.categoryStats)) {
+        if (FORBIDDEN_KEYS.has(key) || key.length === 0 || key.length > 64) continue;
+        if (!isPlainRecord(entry)) continue;
+        const answered = toSafeNonNegativeInt(entry.answered);
+        const correct = Math.min(toSafeNonNegativeInt(entry.correct), answered);
+        categoryStats[key] = { answered, correct };
+      }
+    }
+
+    const weakQuestions: string[] = [];
+    if (Array.isArray(parsed.weakQuestions)) {
+      for (const item of parsed.weakQuestions) {
+        if (weakQuestions.length >= MAX_WEAK_QUESTIONS) break;
+        if (typeof item === 'string' && item.length > 0 && item.length <= 80) {
+          weakQuestions.push(item);
+        }
+      }
+    }
+
+    const totalQuestionsAnswered = toSafeNonNegativeInt(parsed.totalQuestionsAnswered);
+    const correctAnswers = Math.min(toSafeNonNegativeInt(parsed.correctAnswers), totalQuestionsAnswered);
+    const examAttempts = toSafeNonNegativeInt(parsed.examAttempts);
+    const examPassed = typeof parsed.examPassed === 'boolean' ? parsed.examPassed : false;
+    const lastSessionDate =
+      typeof parsed.lastSessionDate === 'string' && parsed.lastSessionDate.length <= 64
+        ? parsed.lastSessionDate
+        : '';
+
+    return {
+      totalQuestionsAnswered,
+      correctAnswers,
+      categoryStats,
+      weakQuestions,
+      examAttempts,
+      examPassed,
+      lastSessionDate,
+    };
+  } catch {
+    return { ...DEFAULT_PROGRESS };
+  }
+}
+
+/**
+ * Validates JSON response payload from the backend instructor proxy.
+ */
+export function parseInstructorResponse(data: unknown): string | null {
+  if (!isPlainRecord(data)) return null;
+  if (typeof data.text !== 'string') return null;
+  const trimmed = data.text.trim();
+  return trimmed.length > 0 ? trimmed.slice(0, 600) : null;
+}
+
+/**
+ * Cryptographically strong identifier generator (CSPRNG).
+ */
+export function generateSafeId(prefix = 'id'): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${prefix}_${hex}`;
+}

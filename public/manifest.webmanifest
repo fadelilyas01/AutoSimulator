@@ -1,0 +1,18 @@
+{
+  "name": "Auto-École QC / ON — Simulateur & Code",
+  "short_name": "Auto-École",
+  "description": "Préparation aux examens théoriques SAAQ (Québec), MTO G1 (Ontario) et simulateur de conduite.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111317",
+  "theme_color": "#111317",
+  "lang": "fr-CA",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

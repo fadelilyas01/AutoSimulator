@@ -1,0 +1,38 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+describe('Static Invariants & Compliance Checks (Offline)', () => {
+  it('ensures no hardcoded API keys or unsafe-eval exist in source', () => {
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    assert.ok(indexHtml.includes('Content-Security-Policy'), 'CSP meta tag missing');
+    assert.ok(!indexHtml.includes('unsafe-eval'), 'unsafe-eval forbidden in CSP');
+
+    const viteCfg = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
+    assert.ok(!viteCfg.includes('GEMINI_API_KEY'), 'GEMINI_API_KEY must never be injected into Vite client bundle');
+  });
+
+  it('verifies public privacy policy and PWA manifest exist', () => {
+    assert.ok(fs.existsSync(path.join(ROOT, 'public', 'privacy.html')), 'public/privacy.html missing');
+    const manifestRaw = fs.readFileSync(path.join(ROOT, 'public', 'manifest.webmanifest'), 'utf8');
+    const manifest = JSON.parse(manifestRaw);
+    assert.equal(manifest.display, 'standalone');
+  });
+
+  it('verifies Québec (SAAQ) and Ontario (MTO G1) question banks are populated with unique IDs', () => {
+    const qcSrc = fs.readFileSync(path.join(ROOT, 'src', 'data', 'quebecQuestions.ts'), 'utf8');
+    const onSrc = fs.readFileSync(path.join(ROOT, 'src', 'data', 'ontarioQuestions.ts'), 'utf8');
+
+    const qcIds = [...qcSrc.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
+    const onIds = [...onSrc.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
+
+    assert.ok(qcIds.length >= 25, `Expected >= 25 QC questions, found ${qcIds.length}`);
+    assert.ok(onIds.length >= 18, `Expected >= 18 ON questions, found ${onIds.length}`);
+    assert.equal(new Set(qcIds).size, qcIds.length, 'Duplicate QC question IDs found');
+    assert.equal(new Set(onIds).size, onIds.length, 'Duplicate ON question IDs found');
+  });
+});
