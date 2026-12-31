@@ -1,6 +1,7 @@
 import { OfficialQuestion } from '../types';
+import { ONTARIO_REAL_LIFE_EXTRA } from './ontarioRealLifeExtra';
 
-export const ONTARIO_QUESTIONS: OfficialQuestion[] = [
+const ONTARIO_BASE_QUESTIONS: OfficialQuestion[] = [
   // === SECTION 1 : RULES OF THE ROAD (rules) ===
   {
     id: 'on_rules_1',
@@ -91,6 +92,8 @@ export const ONTARIO_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'on',
     section: 'rules',
     category: 'partage',
+    sceneType: 'school_bus_undivided',
+    realLifeTag: 'Vie active · School Bus',
     scenario:
       'Vous approchez d’un autobus scolaire arrêté avec ses feux rouges supérieurs clignotants sur une route NON divisée par un terre-plein.',
     question: 'Que devez-vous faire si vous arrivez en sens inverse ?',
@@ -112,6 +115,8 @@ export const ONTARIO_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'on',
     section: 'rules',
     category: 'partage',
+    sceneType: 'streetcar_stop',
+    realLifeTag: 'Vie active · Toronto Streetcar',
     scenario:
       'Vous conduisez à Toronto derrière un tramway (streetcar) qui s’arrête pour laisser descendre des passagers (sans îlot de sécurité).',
     question: 'Quelle est la règle obligatoire en Ontario ?',
@@ -133,6 +138,8 @@ export const ONTARIO_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'on',
     section: 'rules',
     category: 'priorites',
+    sceneType: 'emergency_corridor',
+    realLifeTag: 'Vie active · Move Over Law',
     scenario:
       'Un véhicule d’urgence (police, ambulance, pompier) ou une dépanneuse est arrêté sur le bord d’une route à voies multiples avec ses feux rouges/bleus ou ambre clignotants.',
     question: 'Qu’exige la loi « Move Over » en Ontario ?',
@@ -399,4 +406,9 @@ export const ONTARIO_QUESTIONS: OfficialQuestion[] = [
     reference: 'MTO — Transit & Streetcar Safety',
     difficulty: 'moyen',
   },
+];
+
+export const ONTARIO_QUESTIONS: OfficialQuestion[] = [
+  ...ONTARIO_BASE_QUESTIONS,
+  ...ONTARIO_REAL_LIFE_EXTRA,
 ];

@@ -1,7 +1,9 @@
-import { DEFAULT_PROGRESS, UserProgress } from '../types';
+import { DEFAULT_PROGRESS, ExamRecord, Jurisdiction, UserProgress } from '../types';
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const MAX_WEAK_QUESTIONS = 200;
+const VALID_JURISDICTIONS = new Set<Jurisdiction>(['qc', 'on', 'fr']);
+const MAX_WEAK_QUESTIONS = 250;
+const MAX_EXAM_HISTORY = 20;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -14,10 +16,6 @@ function toSafeNonNegativeInt(value: unknown, fallback = 0): number {
   return Math.min(Math.floor(value), 1_000_000);
 }
 
-/**
- * Runtime validation and sanitization for persisted UserProgress.
- * Prevents prototype pollution and corrupted localStorage payloads.
- */
 export function parseUserProgress(raw: string): UserProgress {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -46,6 +44,25 @@ export function parseUserProgress(raw: string): UserProgress {
       }
     }
 
+    const examHistory: ExamRecord[] = [];
+    if (Array.isArray(parsed.examHistory)) {
+      for (const entry of parsed.examHistory) {
+        if (examHistory.length >= MAX_EXAM_HISTORY) break;
+        if (!isPlainRecord(entry)) continue;
+        const j = entry.jurisdiction;
+        if (typeof j !== 'string' || !VALID_JURISDICTIONS.has(j as Jurisdiction)) continue;
+        const total = Math.max(1, toSafeNonNegativeInt(entry.total, 1));
+        const score = Math.min(toSafeNonNegativeInt(entry.score, 0), total);
+        examHistory.push({
+          date: typeof entry.date === 'string' ? entry.date.slice(0, 64) : '',
+          jurisdiction: j as Jurisdiction,
+          passed: Boolean(entry.passed),
+          score,
+          total,
+        });
+      }
+    }
+
     const totalQuestionsAnswered = toSafeNonNegativeInt(parsed.totalQuestionsAnswered);
     const correctAnswers = Math.min(toSafeNonNegativeInt(parsed.correctAnswers), totalQuestionsAnswered);
     const examAttempts = toSafeNonNegativeInt(parsed.examAttempts);
@@ -62,6 +79,7 @@ export function parseUserProgress(raw: string): UserProgress {
       weakQuestions,
       examAttempts,
       examPassed,
+      examHistory,
       lastSessionDate,
     };
   } catch {
@@ -69,9 +87,6 @@ export function parseUserProgress(raw: string): UserProgress {
   }
 }
 
-/**
- * Validates JSON response payload from the backend instructor proxy.
- */
 export function parseInstructorResponse(data: unknown): string | null {
   if (!isPlainRecord(data)) return null;
   if (typeof data.text !== 'string') return null;
@@ -79,9 +94,6 @@ export function parseInstructorResponse(data: unknown): string | null {
   return trimmed.length > 0 ? trimmed.slice(0, 600) : null;
 }
 
-/**
- * Cryptographically strong identifier generator (CSPRNG).
- */
 export function generateSafeId(prefix = 'id'): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `${prefix}_${crypto.randomUUID()}`;

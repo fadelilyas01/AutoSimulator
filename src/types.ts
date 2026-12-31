@@ -7,6 +7,7 @@ export enum GameState {
 }
 
 export type Jurisdiction = 'qc' | 'on' | 'fr';
+export type Language = 'fr' | 'en';
 export type Personality = 'strict' | 'zen' | 'technical';
 export type WeatherCondition = 'sunny' | 'rainy' | 'foggy';
 export type Gear = 'P' | 'R' | 'N' | 'D';
@@ -49,9 +50,9 @@ export enum GameEvent {
 }
 
 export interface CarStats {
-  speed: number; // km/h
-  distance: number; // meters
-  fuel: number; // percentage 0..100
+  speed: number;
+  distance: number;
+  fuel: number;
   gear: Gear;
   indicators: IndicatorState;
   speedLimit: number;
@@ -101,6 +102,7 @@ export type QuizSignType =
   | 'qc_deer'
   | 'qc_corridor'
   | 'qc_flashing_green'
+  | 'qc_construction'
   | 'on_stop'
   | 'on_yield'
   | 'on_no_u_turn'
@@ -108,7 +110,22 @@ export type QuizSignType =
   | 'on_school_bus'
   | 'on_streetcar'
   | 'on_max_80'
-  | 'on_merge';
+  | 'on_merge'
+  | 'on_hov';
+
+export type RoadSceneType =
+  | 'four_way_stop'
+  | 'roundabout_2lane'
+  | 'school_bus_undivided'
+  | 'school_bus_divided'
+  | 'emergency_corridor'
+  | 'truck_blind_spot'
+  | 'mirror_cyclist'
+  | 'highway_merge'
+  | 'streetcar_stop'
+  | 'uncontrolled_crosswalk'
+  | 'broken_traffic_light'
+  | 'winter_skid';
 
 export interface QuizQuestion {
   id: number;
@@ -125,6 +142,9 @@ export interface OfficialQuestion {
   section: string;
   category: string;
   signType?: QuizSignType;
+  subPlate?: string;
+  sceneType?: RoadSceneType;
+  realLifeTag?: string;
   scenario?: string;
   question: string;
   options: string[];
@@ -146,7 +166,7 @@ export interface TrafficLight {
   id: number;
   y: number;
   state: 'green' | 'yellow' | 'red';
-  timer: number; // milliseconds
+  timer: number;
   hasPassed: boolean;
 }
 
@@ -185,6 +205,14 @@ export interface PedestrianCrossing {
 
 export type QuizMode = 'libre' | 'thematique' | 'examen' | 'scenario' | 'revisions';
 
+export interface ExamRecord {
+  date: string;
+  jurisdiction: Jurisdiction;
+  passed: boolean;
+  score: number;
+  total: number;
+}
+
 export interface UserProgress {
   totalQuestionsAnswered: number;
   correctAnswers: number;
@@ -192,6 +220,7 @@ export interface UserProgress {
   weakQuestions: string[];
   examAttempts: number;
   examPassed: boolean;
+  examHistory: ExamRecord[];
   lastSessionDate: string;
 }
 
@@ -202,5 +231,6 @@ export const DEFAULT_PROGRESS: UserProgress = {
   weakQuestions: [],
   examAttempts: 0,
   examPassed: false,
+  examHistory: [],
   lastSessionDate: '',
 };

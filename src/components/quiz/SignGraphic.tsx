@@ -2,6 +2,7 @@ import React from 'react';
 
 interface SignGraphicProps {
   type: string;
+  subPlate?: string;
 }
 
 const SIGN_LABELS: Record<string, string> = {
@@ -16,6 +17,8 @@ const SIGN_LABELS: Record<string, string> = {
   qc_deer: 'Panneau passage de cervidés losange jaune',
   qc_corridor: 'Panneau corridor de sécurité',
   qc_flashing_green: 'Feu vert clignotant prioritaire',
+  qc_construction: 'Panneau orange de zone de travaux routiers',
+  on_hov: 'Panneau voie réservée covoiturage HOV',
   on_yield: 'Panneau cédez le passage YIELD',
   on_no_u_turn: 'Interdiction de demi-tour',
   on_railway: 'Panneau passage à niveau',
@@ -37,10 +40,13 @@ const SIGN_LABELS: Record<string, string> = {
   turn_left_mandatory: 'Panneau obligation de tourner à gauche',
 };
 
-const SignGraphic: React.FC<SignGraphicProps> = ({ type }) => {
-  const label = SIGN_LABELS[type] ?? 'Panneau de signalisation routière';
+const SignGraphic: React.FC<SignGraphicProps> = ({ type, subPlate }) => {
+  const label = subPlate
+    ? `${SIGN_LABELS[type] ?? 'Panneau routier'} — ${subPlate}`
+    : SIGN_LABELS[type] ?? 'Panneau de signalisation routière';
 
-  switch (type) {
+  const renderMainSign = () => {
+    switch (type) {
     case 'qc_arret':
       return (
         <svg width="144" height="144" viewBox="0 0 100 100" role="img" aria-label={label}>
@@ -280,6 +286,68 @@ const SignGraphic: React.FC<SignGraphicProps> = ({ type }) => {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+        </svg>
+      );
+
+    case 'qc_construction':
+      return (
+        <svg width="144" height="144" viewBox="0 0 100 100" role="img" aria-label={label}>
+          <polygon
+            points="50,5 95,50 50,95 5,50"
+            fill="#F97316"
+            stroke="#111827"
+            strokeWidth="4"
+            strokeLinejoin="round"
+          />
+          <circle cx="52" cy="34" r="6" fill="#111827" />
+          <path
+            d="M52,41 L46,58 L38,72 M48,54 L60,68 M48,46 L34,54 L26,64"
+            stroke="#111827"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polygon points="22,72 36,72 29,60" fill="#111827" />
+        </svg>
+      );
+
+    case 'on_hov':
+      return (
+        <svg width="128" height="144" viewBox="0 0 90 110" role="img" aria-label={label}>
+          <rect
+            x="5"
+            y="5"
+            width="80"
+            height="100"
+            rx="6"
+            fill="#FFFFFF"
+            stroke="#111827"
+            strokeWidth="3.5"
+          />
+          <polygon points="45,16 62,36 45,56 28,36" fill="none" stroke="#111827" strokeWidth="4.5" />
+          <text
+            x="45"
+            y="78"
+            fontSize="16"
+            fontWeight="900"
+            fill="#111827"
+            textAnchor="middle"
+            style={{ fontFamily: 'sans-serif' }}
+          >
+            2+ HOV
+          </text>
+          <text
+            x="45"
+            y="95"
+            fontSize="9"
+            fontWeight="700"
+            fill="#374151"
+            textAnchor="middle"
+            style={{ fontFamily: 'sans-serif' }}
+          >
+            VOIE RÉSERVÉE
+          </text>
         </svg>
       );
 
@@ -617,7 +685,19 @@ const SignGraphic: React.FC<SignGraphicProps> = ({ type }) => {
           </text>
         </svg>
       );
-  }
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      {renderMainSign()}
+      {subPlate && (
+        <div className="px-3 py-1 bg-white border-2 border-slate-900 rounded text-[11px] font-mono font-extrabold text-slate-900 tracking-wide uppercase text-center">
+          {subPlate}
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default SignGraphic;

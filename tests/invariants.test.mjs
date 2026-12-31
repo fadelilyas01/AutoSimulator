@@ -24,14 +24,18 @@ describe('Static Invariants & Compliance Checks (Offline)', () => {
   });
 
   it('verifies Québec (SAAQ) and Ontario (MTO G1) question banks are populated with unique IDs', () => {
-    const qcSrc = fs.readFileSync(path.join(ROOT, 'src', 'data', 'quebecQuestions.ts'), 'utf8');
-    const onSrc = fs.readFileSync(path.join(ROOT, 'src', 'data', 'ontarioQuestions.ts'), 'utf8');
+    const qcSrc =
+      fs.readFileSync(path.join(ROOT, 'src', 'data', 'quebecQuestions.ts'), 'utf8') +
+      fs.readFileSync(path.join(ROOT, 'src', 'data', 'quebecRealLifeExtra.ts'), 'utf8');
+    const onSrc =
+      fs.readFileSync(path.join(ROOT, 'src', 'data', 'ontarioQuestions.ts'), 'utf8') +
+      fs.readFileSync(path.join(ROOT, 'src', 'data', 'ontarioRealLifeExtra.ts'), 'utf8');
 
     const qcIds = [...qcSrc.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
     const onIds = [...onSrc.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
 
-    assert.ok(qcIds.length >= 25, `Expected >= 25 QC questions, found ${qcIds.length}`);
-    assert.ok(onIds.length >= 18, `Expected >= 18 ON questions, found ${onIds.length}`);
+    assert.ok(qcIds.length >= 35, `Expected >= 35 QC questions, found ${qcIds.length}`);
+    assert.ok(onIds.length >= 30, `Expected >= 30 ON questions, found ${onIds.length}`);
     assert.equal(new Set(qcIds).size, qcIds.length, 'Duplicate QC question IDs found');
     assert.equal(new Set(onIds).size, onIds.length, 'Duplicate ON question IDs found');
   });

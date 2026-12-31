@@ -54,6 +54,11 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
   const overallRate = getOverallSuccessRate();
   const jConfig = JURISDICTIONS[jurisdiction];
   const weakCount = progress.weakQuestions.length;
+  const recentJurisdictionExams = progress.examHistory
+    .filter((e) => e.jurisdiction === jurisdiction)
+    .slice(0, 3);
+  const recentPasses = recentJurisdictionExams.filter((e) => e.passed).length;
+  const isExamReady = recentPasses >= 2;
 
   return (
     <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
@@ -89,8 +94,14 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
               </p>
               <p className="text-xs text-text-muted mt-1">
                 {progress.totalQuestionsAnswered} question
-                {progress.totalQuestionsAnswered > 1 ? 's' : ''} traitée
-                {progress.totalQuestionsAnswered > 1 ? 's' : ''}
+                {progress.totalQuestionsAnswered > 1 ? 's' : ''} ·{' '}
+                <span className={isExamReady ? 'text-accent font-semibold' : 'text-text-secondary'}>
+                  {isExamReady
+                    ? `Prêt (${recentPasses}/3 examens réussis)`
+                    : recentJurisdictionExams.length > 0
+                      ? `${recentPasses}/${recentJurisdictionExams.length} examens réussis`
+                      : 'Passez un examen blanc'}
+                </span>
               </p>
             </div>
           </div>

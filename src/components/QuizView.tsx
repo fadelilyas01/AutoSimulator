@@ -9,18 +9,20 @@ import { getCategoryForType, QUIZ_CATEGORIES } from '../data/quizCategories';
 import { useProgress } from '../hooks/useProgress';
 import { getScenarioExplanation } from '../services/geminiService';
 import SignGraphic from './quiz/SignGraphic';
+import RoadSceneGraphic from './quiz/RoadSceneGraphic';
 import { ExamTimer, QuestionTimer } from './quiz/QuizTimers';
+import ExamReviewPanel, { AnsweredEntry } from './quiz/ExamReviewPanel';
 import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  RotateCcw,
-  Award,
   AlertTriangle,
   Clock,
   BookOpen,
   ArrowLeft,
   MessageSquare,
+  SkipForward,
+  Volume2,
 } from 'lucide-react';
 
 interface QuizViewProps {
@@ -32,6 +34,8 @@ interface QuizViewProps {
   category?: string | null;
   personality?: Personality;
 }
+
+const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 
 const FRANCE_OFFICIAL_POOL: OfficialQuestion[] = [
   ...QUIZ_DATA.map((q) => ({
@@ -89,7 +93,9 @@ const QuizView: React.FC<QuizViewProps> = ({
   const jConfig = JURISDICTIONS[jurisdiction];
 
   const [questionsToUse, setQuestionsToUse] = useState<OfficialQuestion[]>([]);
+  const [deferredIds, setDeferredIds] = useState<string[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [pendingOption, setPendingOption] = useState<number | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
@@ -97,15 +103,17 @@ const QuizView: React.FC<QuizViewProps> = ({
   const [sectionStats, setSectionStats] = useState<
     Record<string, { answered: number; correct: number }>
   >({});
+  const [answeredEntries, setAnsweredEntries] = useState<AnsweredEntry[]>([]);
   const [quizFinished, setQuizFinished] = useState(false);
   const [examTimedOut, setExamTimedOut] = useState(false);
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
   const [loadingExplain, setLoadingExplain] = useState(false);
+  const [retryModeActive, setRetryModeActive] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const isSingleQuestionMode = Boolean(forcedQuestionType);
-  const isExamMode = mode === 'examen';
-  const isScenarioMode = mode === 'scenario';
+  const isExamKioskMode = mode === 'examen' && !retryModeActive;
+  const isScenarioMode = mode === 'scenario' && !retryModeActive;
 
   const buildQuestionSet = useCallback((): OfficialQuestion[] => {
     const pool = getPoolForJurisdiction(jurisdiction);
@@ -117,7 +125,9 @@ const QuizView: React.FC<QuizViewProps> = ({
           : jurisdiction === 'on' && forcedQuestionType === 'stop'
             ? 'on_stop'
             : forcedQuestionType;
-      const matched = pool.filter((q) => q.signType === signMatch || q.signType === forcedQuestionType);
+      const matched = pool.filter(
+        (q) => q.signType === signMatch || q.signType === forcedQuestionType
+      );
       return matched.length > 0 ? [matched[0]] : [pool[0]];
     }
 
@@ -130,12 +140,11 @@ const QuizView: React.FC<QuizViewProps> = ({
           : [...QUEBEC_QUESTIONS, ...ONTARIO_QUESTIONS, ...FRANCE_OFFICIAL_POOL].filter((q) =>
               weakSet.has(q.id)
             );
-      return allWeak.length > 0 ? shuffle(allWeak).slice(0, 12) : shuffle(pool).slice(0, 10);
+      return allWeak.length > 0 ? shuffle(allWeak).slice(0, 14) : shuffle(pool).slice(0, 10);
     }
 
     if (mode === 'examen') {
       if (jurisdiction === 'qc' || jurisdiction === 'on') {
-        // Assemble balanced exam across every official section
         const assembled: OfficialQuestion[] = [];
         for (const sec of jConfig.sections) {
           const secQuestions = shuffle(pool.filter((q) => q.section === sec.id));
@@ -147,42 +156,55 @@ const QuizView: React.FC<QuizViewProps> = ({
     }
 
     if (mode === 'scenario') {
-      const scenarios = pool.filter((q) => Boolean(q.scenario));
-      return shuffle(scenarios.length > 0 ? scenarios : pool).slice(0, 10);
+      const scenarios = pool.filter((q) => Boolean(q.scenario || q.sceneType));
+      return shuffle(scenarios.length > 0 ? scenarios : pool).slice(0, 12);
     }
 
     if (mode === 'thematique' && category) {
       const bySection = pool.filter((q) => q.section === category);
-      if (bySection.length > 0) return shuffle(bySection).slice(0, 12);
+      if (bySection.length > 0) return shuffle(bySection).slice(0, 14);
       const byCat = pool.filter((q) => q.category === category);
-      return shuffle(byCat.length > 0 ? byCat : pool).slice(0, 10);
+      return shuffle(byCat.length > 0 ? byCat : pool).slice(0, 12);
     }
 
-    return shuffle(pool).slice(0, 10);
+    return shuffle(pool).slice(0, 12);
   }, [jurisdiction, forcedQuestionType, mode, category, jConfig.sections, progress.weakQuestions]);
 
-  useEffect(() => {
-    setQuestionsToUse(buildQuestionSet());
+  const initializeSession = useCallback((customQuestions?: OfficialQuestion[], isRetry = false) => {
+    abortRef.current?.abort();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setRetryModeActive(isRetry);
+    setQuestionsToUse(customQuestions ?? buildQuestionSet());
+    setDeferredIds([]);
     setCurrentIndex(0);
+    setPendingOption(null);
     setSelectedOption(null);
     setIsAnswered(false);
     setScore(0);
     setMistakes(0);
     setSectionStats({});
+    setAnsweredEntries([]);
     setQuizFinished(false);
     setExamTimedOut(false);
     setAiExplanation(null);
+    setLoadingExplain(false);
+  }, [buildQuestionSet]);
+
+  useEffect(() => {
+    initializeSession();
     return () => {
       abortRef.current?.abort();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     };
-  }, [buildQuestionSet]);
+  }, [initializeSession]);
 
   const computeExamPassed = useCallback(
     (statsMap: Record<string, { answered: number; correct: number }>, totalMistakes: number) => {
-      if (jurisdiction === 'fr') {
-        return totalMistakes < 5;
-      }
-      // Official SAAQ (75% each section) & MTO G1 (80% each section)
+      if (jurisdiction === 'fr') return totalMistakes < 5;
       return jConfig.sections.every((sec) => {
         const st = statsMap[sec.id];
         if (!st || st.answered === 0) return false;
@@ -192,70 +214,121 @@ const QuizView: React.FC<QuizViewProps> = ({
     [jurisdiction, jConfig.sections]
   );
 
-  const handleOptionClick = useCallback(
-    (index: number) => {
-      if (isAnswered) return;
+  const commitAnswer = useCallback(
+    (choiceIndex: number) => {
       const currentQuestion = questionsToUse[currentIndex];
       if (!currentQuestion) return;
 
-      const isCorrect = index === currentQuestion.correctIndex;
-      setSelectedOption(index);
-      setIsAnswered(true);
+      const isCorrect = choiceIndex === currentQuestion.correctIndex;
+      const nextScore = isCorrect ? score + 1 : score;
+      const nextMistakes = isCorrect ? mistakes : mistakes + 1;
 
-      // Subtle haptic feedback on supported mobile devices
+      const prevSec = sectionStats[currentQuestion.section] ?? { answered: 0, correct: 0 };
+      const nextSectionStats = {
+        ...sectionStats,
+        [currentQuestion.section]: {
+          answered: prevSec.answered + 1,
+          correct: prevSec.correct + (isCorrect ? 1 : 0),
+        },
+      };
+
+      setScore(nextScore);
+      setMistakes(nextMistakes);
+      setSectionStats(nextSectionStats);
+      setAnsweredEntries((prev) => [
+        ...prev,
+        { question: currentQuestion, selectedIndex: choiceIndex, isCorrect },
+      ]);
+      recordAnswer(currentQuestion.id, currentQuestion.category, isCorrect);
+
+      if (isExamKioskMode) {
+        // Real SAAQ / MTO kiosk: no immediate feedback, move directly to next question
+        setPendingOption(null);
+        setSelectedOption(null);
+        if (currentIndex < questionsToUse.length - 1) {
+          setCurrentIndex((i) => i + 1);
+        } else {
+          setQuizFinished(true);
+          const passed = computeExamPassed(nextSectionStats, nextMistakes);
+          recordExamAttempt(passed, jurisdiction, nextScore, questionsToUse.length);
+        }
+        return;
+      }
+
+      // Practice / Scenario / Revisions mode: show immediate explanation
+      setSelectedOption(choiceIndex);
+      setIsAnswered(true);
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(isCorrect ? 10 : [20, 30, 20]);
       }
-
-      if (isCorrect) {
-        setScore((s) => s + 1);
-      } else {
-        setMistakes((m) => m + 1);
-      }
-
-      setSectionStats((prev) => {
-        const prevSec = prev[currentQuestion.section] ?? { answered: 0, correct: 0 };
-        return {
-          ...prev,
-          [currentQuestion.section]: {
-            answered: prevSec.answered + 1,
-            correct: prevSec.correct + (isCorrect ? 1 : 0),
-          },
-        };
-      });
-
-      recordAnswer(currentQuestion.id, currentQuestion.category, isCorrect);
     },
-    [isAnswered, questionsToUse, currentIndex, recordAnswer]
+    [
+      questionsToUse,
+      currentIndex,
+      score,
+      mistakes,
+      sectionStats,
+      recordAnswer,
+      isExamKioskMode,
+      computeExamPassed,
+      recordExamAttempt,
+      jurisdiction,
+    ]
   );
 
-  const handleTimeUp = useCallback(() => {
-    if (!isAnswered) {
-      const currentQuestion = questionsToUse[currentIndex];
-      setSelectedOption(-1);
-      setIsAnswered(true);
-      setMistakes((m) => m + 1);
-      if (currentQuestion) {
-        setSectionStats((prev) => {
-          const prevSec = prev[currentQuestion.section] ?? { answered: 0, correct: 0 };
-          return {
-            ...prev,
-            [currentQuestion.section]: {
-              answered: prevSec.answered + 1,
-              correct: prevSec.correct,
-            },
-          };
-        });
-        recordAnswer(currentQuestion.id, currentQuestion.category, false);
+  const handleOptionClick = useCallback(
+    (index: number) => {
+      if (isExamKioskMode) {
+        setPendingOption(index);
+        return;
       }
+      if (isAnswered) return;
+      commitAnswer(index);
+    },
+    [isExamKioskMode, isAnswered, commitAnswer]
+  );
+
+  const handleDeferQuestion = useCallback(() => {
+    if (!isExamKioskMode) return;
+    const currentQuestion = questionsToUse[currentIndex];
+    if (!currentQuestion) return;
+    if (currentIndex >= questionsToUse.length - 1) return;
+
+    // Move current question to end of queue so user reviews it before submitting
+    setQuestionsToUse((prev) => {
+      const next = [...prev];
+      const [deferred] = next.splice(currentIndex, 1);
+      next.push(deferred);
+      return next;
+    });
+    setDeferredIds((prev) =>
+      prev.includes(currentQuestion.id) ? prev : [...prev, currentQuestion.id]
+    );
+    setPendingOption(null);
+  }, [isExamKioskMode, questionsToUse, currentIndex]);
+
+  const handleReadAloud = useCallback(() => {
+    const q = questionsToUse[currentIndex];
+    if (!q || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const spoken = `${q.scenario ? q.scenario + '. ' : ''}${q.question}`;
+    const utterance = new SpeechSynthesisUtterance(spoken);
+    utterance.lang = 'fr-CA';
+    utterance.rate = 0.98;
+    window.speechSynthesis.speak(utterance);
+  }, [questionsToUse, currentIndex]);
+
+  const handleTimeUp = useCallback(() => {
+    if (!isAnswered && !isExamKioskMode) {
+      commitAnswer(-1);
     }
-  }, [isAnswered, questionsToUse, currentIndex, recordAnswer]);
+  }, [isAnswered, isExamKioskMode, commitAnswer]);
 
   const handleExamTimeUp = useCallback(() => {
     setExamTimedOut(true);
     setQuizFinished(true);
-    recordExamAttempt(false);
-  }, [recordExamAttempt]);
+    recordExamAttempt(false, jurisdiction, score, Math.max(1, questionsToUse.length));
+  }, [recordExamAttempt, jurisdiction, score, questionsToUse.length]);
 
   const handleRequestAiDetail = useCallback(async () => {
     const currentQuestion = questionsToUse[currentIndex];
@@ -281,7 +354,7 @@ const QuizView: React.FC<QuizViewProps> = ({
     );
   }, [questionsToUse, currentIndex, loadingExplain, aiExplanation, personality, jConfig.name]);
 
-  const handleNext = useCallback(() => {
+  const handleNextPractice = useCallback(() => {
     abortRef.current?.abort();
     setAiExplanation(null);
     setLoadingExplain(false);
@@ -294,36 +367,8 @@ const QuizView: React.FC<QuizViewProps> = ({
       onBackToMenu();
     } else {
       setQuizFinished(true);
-      if (isExamMode) {
-        const passed = computeExamPassed(sectionStats, mistakes);
-        recordExamAttempt(passed);
-      }
     }
-  }, [
-    currentIndex,
-    questionsToUse.length,
-    isSingleQuestionMode,
-    isExamMode,
-    computeExamPassed,
-    sectionStats,
-    mistakes,
-    onBackToMenu,
-    recordExamAttempt,
-  ]);
-
-  const resetQuiz = () => {
-    abortRef.current?.abort();
-    setQuestionsToUse(buildQuestionSet());
-    setCurrentIndex(0);
-    setSelectedOption(null);
-    setIsAnswered(false);
-    setScore(0);
-    setMistakes(0);
-    setSectionStats({});
-    setQuizFinished(false);
-    setExamTimedOut(false);
-    setAiExplanation(null);
-  };
+  }, [currentIndex, questionsToUse.length, isSingleQuestionMode, onBackToMenu]);
 
   if (questionsToUse.length === 0) {
     return (
@@ -337,13 +382,39 @@ const QuizView: React.FC<QuizViewProps> = ({
     );
   }
 
+  if (quizFinished && !isSingleQuestionMode) {
+    const passed =
+      !examTimedOut &&
+      (isExamKioskMode
+        ? computeExamPassed(sectionStats, mistakes)
+        : (score / questionsToUse.length) * 100 >= 75);
+
+    return (
+      <ExamReviewPanel
+        jConfig={jConfig}
+        isExamMode={isExamKioskMode}
+        examTimedOut={examTimedOut}
+        passed={passed}
+        score={score}
+        total={questionsToUse.length}
+        sectionStats={sectionStats}
+        entries={answeredEntries}
+        onRetryMistakes={(missed) => initializeSession(missed, true)}
+        onRestart={() => initializeSession()}
+        onBack={() => (onBackToQuizMenu ? onBackToQuizMenu() : onBackToMenu())}
+      />
+    );
+  }
+
   const currentQuestion = questionsToUse[currentIndex];
   const currentSectionSpec = jConfig.sections.find((s) => s.id === currentQuestion.section);
+  const canDefer = isExamKioskMode && currentIndex < questionsToUse.length - 1;
 
   const getModeTitle = () => {
+    if (retryModeActive) return 'Révision ciblée des erreurs';
     if (isSingleQuestionMode) return 'Rappel de sécurité';
     if (mode === 'examen') return jConfig.examTitle;
-    if (mode === 'scenario') return 'Mises en situation';
+    if (mode === 'scenario') return 'Mises en situation réelles';
     if (mode === 'revisions') return 'Révision de mes erreurs';
     if (mode === 'thematique') {
       const sec = jConfig.sections.find((s) => s.id === category);
@@ -353,108 +424,6 @@ const QuizView: React.FC<QuizViewProps> = ({
     }
     return `Pratique libre · ${jConfig.shortName}`;
   };
-
-  // Results screen with official section-by-section breakdown
-  if (quizFinished && !isSingleQuestionMode) {
-    const overallPct = Math.round((score / questionsToUse.length) * 100);
-    const passed = !examTimedOut && (isExamMode ? computeExamPassed(sectionStats, mistakes) : overallPct >= 75);
-
-    return (
-      <div className="absolute inset-0 bg-canvas-bg flex items-center justify-center p-4 sm:p-6 z-50 overflow-y-auto safe-padding">
-        <div className="bg-surface border border-border-subtle p-6 sm:p-8 rounded-xl max-w-lg w-full">
-          <div className="text-center mb-6">
-            <Award
-              size={44}
-              className={`mx-auto mb-3 ${passed ? 'text-accent' : 'text-danger'}`}
-              aria-hidden="true"
-            />
-            <h2 className="text-2xl font-bold text-text-primary mb-1">
-              {examTimedOut
-                ? 'Temps écoulé'
-                : isExamMode
-                  ? passed
-                    ? `${jConfig.examTitle} réussi`
-                    : `${jConfig.examTitle} non validé`
-                  : 'Série terminée'}
-            </h2>
-            <p className="text-xs font-mono uppercase tracking-wider text-text-muted">
-              {jConfig.authority}
-            </p>
-          </div>
-
-          <div className="text-center mb-6">
-            <div className="text-5xl font-mono tabular-nums font-bold text-text-primary">
-              {score}
-              <span className="text-2xl text-text-muted">/{questionsToUse.length}</span>
-            </div>
-            <p className="text-sm font-mono tabular-nums text-text-secondary mt-1">
-              Score global : {overallPct}%
-            </p>
-          </div>
-
-          {/* Official Section Breakdown (SAAQ / MTO) */}
-          {isExamMode && jurisdiction !== 'fr' && (
-            <div className="space-y-2.5 mb-6 bg-canvas-bg p-4 rounded-xl border border-border-subtle">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-2">
-                Détail officiel par section
-              </div>
-              {jConfig.sections.map((sec) => {
-                const st = sectionStats[sec.id] ?? { answered: 0, correct: 0 };
-                const pct = st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : 0;
-                const secPassed = pct >= sec.passThresholdPct;
-                return (
-                  <div
-                    key={sec.id}
-                    className="flex items-center justify-between gap-3 text-xs py-1.5 border-b border-border-subtle last:border-b-0"
-                  >
-                    <span className="text-text-secondary font-medium">{sec.label}</span>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono tabular-nums text-text-primary font-semibold">
-                        {st.correct}/{st.answered} ({pct}%)
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
-                          secPassed
-                            ? 'bg-accent/15 text-accent'
-                            : 'bg-danger/15 text-danger'
-                        }`}
-                      >
-                        {secPassed ? 'OK' : `< ${sec.passThresholdPct}%`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <p className="text-sm text-text-secondary text-center mb-6 leading-relaxed">
-            {passed
-              ? 'Vous répondez aux exigences officielles sur cette série. Continuez ainsi !'
-              : 'Pour réussir l’examen officiel, chaque section doit atteindre son seuil minimal. Utilisez le mode « Mes erreurs » pour consolider vos points faibles.'}
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              onClick={resetQuiz}
-              className="flex-1 min-h-[48px] px-4 py-3 bg-accent hover:bg-accent-hover text-canvas-bg font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <RotateCcw size={18} aria-hidden="true" />
-              Recommencer
-            </button>
-            <button
-              type="button"
-              onClick={() => (onBackToQuizMenu ? onBackToQuizMenu() : onBackToMenu())}
-              className="flex-1 min-h-[48px] px-4 py-3 bg-surface-elevated hover:bg-surface-hover border border-border-subtle rounded-lg text-text-primary font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              Centre d&apos;apprentissage
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
@@ -490,16 +459,26 @@ const QuizView: React.FC<QuizViewProps> = ({
                   )}
                   {getModeTitle()}
                 </h2>
-                {currentSectionSpec && isExamMode && (
+                {currentSectionSpec && isExamKioskMode && (
                   <p className="text-[11px] text-text-muted mt-0.5">
-                    Section : {currentSectionSpec.label} (seuil {currentSectionSpec.passThresholdPct}%)
+                    Bloc : {currentSectionSpec.label} (seuil {currentSectionSpec.passThresholdPct}%)
+                    · Aucune correction avant soumission finale
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {isExamMode && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleReadAloud}
+                aria-label="Lire la question à voix haute"
+                title="Lecture vocale de l'énoncé"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-surface-elevated hover:bg-surface-hover border border-border-subtle text-text-secondary hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Volume2 size={16} aria-hidden="true" />
+              </button>
+              {isExamKioskMode && (
                 <ExamTimer
                   totalSeconds={jConfig.examDurationSeconds}
                   onTimeUp={handleExamTimeUp}
@@ -511,6 +490,7 @@ const QuizView: React.FC<QuizViewProps> = ({
             </div>
           </div>
 
+          {/* Scenario Countdown */}
           {isScenarioMode && currentQuestion.timeLimit && !isAnswered && (
             <div className="mb-5">
               <QuestionTimer
@@ -522,6 +502,28 @@ const QuizView: React.FC<QuizViewProps> = ({
             </div>
           )}
 
+          {/* Real-Life Context Tag */}
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            {currentQuestion.realLifeTag ? (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-elevated border border-border-subtle text-[11px] font-mono text-accent">
+                {currentQuestion.realLifeTag}
+              </span>
+            ) : (
+              <span />
+            )}
+            {deferredIds.includes(currentQuestion.id) && (
+              <span className="text-[11px] font-mono text-warning">Question reportée</span>
+            )}
+          </div>
+
+          {/* Visual Road Scene (Intersection / Mirror / Winter / Corridor) */}
+          {currentQuestion.sceneType && (
+            <div className="mb-5">
+              <RoadSceneGraphic scene={currentQuestion.sceneType} />
+            </div>
+          )}
+
+          {/* Scenario Narrative */}
           {currentQuestion.scenario && (
             <div className="bg-surface-elevated border-l-2 border-accent p-4 mb-5 rounded-r-lg">
               <p className="text-text-secondary text-sm leading-relaxed">
@@ -534,7 +536,10 @@ const QuizView: React.FC<QuizViewProps> = ({
             {currentQuestion.signType && (
               <div className="flex-shrink-0 flex justify-center items-start">
                 <div className="p-5 bg-slate-100 rounded-xl border border-border-subtle">
-                  <SignGraphic type={currentQuestion.signType} />
+                  <SignGraphic
+                    type={currentQuestion.signType}
+                    subPlate={currentQuestion.subPlate}
+                  />
                 </div>
               </div>
             )}
@@ -547,8 +552,14 @@ const QuizView: React.FC<QuizViewProps> = ({
               <div className="space-y-2.5" role="radiogroup" aria-label="Choix de réponse">
                 {currentQuestion.options.map((option, idx) => {
                   let btnClass =
-                    'w-full min-h-[48px] px-4 py-3 text-left rounded-lg border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ';
-                  if (!isAnswered) {
+                    'w-full min-h-[52px] px-4 py-3 text-left rounded-lg border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ';
+
+                  if (isExamKioskMode) {
+                    btnClass +=
+                      pendingOption === idx
+                        ? 'bg-accent/15 border-accent text-text-primary'
+                        : 'bg-surface-elevated border-border-subtle hover:bg-surface-hover hover:border-border-strong text-text-primary';
+                  } else if (!isAnswered) {
                     btnClass +=
                       'bg-surface-elevated border-border-subtle hover:bg-surface-hover hover:border-border-strong text-text-primary';
                   } else if (idx === currentQuestion.correctIndex) {
@@ -564,19 +575,31 @@ const QuizView: React.FC<QuizViewProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => handleOptionClick(idx)}
-                      disabled={isAnswered}
+                      disabled={!isExamKioskMode && isAnswered}
                       className={btnClass}
                     >
                       <div className="flex justify-between items-center gap-3">
-                        <span>{option}</span>
-                        {isAnswered && idx === currentQuestion.correctIndex && (
+                        <div className="flex items-start gap-3">
+                          <span
+                            className={`w-6 h-6 rounded font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
+                              isExamKioskMode && pendingOption === idx
+                                ? 'bg-accent text-canvas-bg'
+                                : 'bg-canvas-bg border border-border-subtle text-text-secondary'
+                            }`}
+                          >
+                            {OPTION_LETTERS[idx] ?? idx + 1}
+                          </span>
+                          <span>{option}</span>
+                        </div>
+                        {!isExamKioskMode && isAnswered && idx === currentQuestion.correctIndex && (
                           <CheckCircle2
                             size={18}
                             className="text-accent shrink-0"
                             aria-hidden="true"
                           />
                         )}
-                        {isAnswered &&
+                        {!isExamKioskMode &&
+                          isAnswered &&
                           idx === selectedOption &&
                           idx !== currentQuestion.correctIndex && (
                             <XCircle
@@ -591,7 +614,7 @@ const QuizView: React.FC<QuizViewProps> = ({
                 })}
               </div>
 
-              {selectedOption === -1 && (
+              {!isExamKioskMode && selectedOption === -1 && (
                 <div className="mt-4 bg-danger/15 border border-danger/40 p-3 rounded-lg">
                   <p className="text-danger text-sm flex items-center gap-2">
                     <Clock size={15} aria-hidden="true" />
@@ -602,7 +625,37 @@ const QuizView: React.FC<QuizViewProps> = ({
             </div>
           </div>
 
-          {isAnswered && (
+          {/* Exam Kiosk Footer (Two-step Confirm + Defer) */}
+          {isExamKioskMode && (
+            <div className="mt-6 pt-5 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleDeferQuestion}
+                disabled={!canDefer}
+                className="min-h-[48px] px-4 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-border-subtle rounded-lg text-text-secondary hover:text-text-primary text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <SkipForward size={16} aria-hidden="true" />
+                Passer et revoir plus tard
+              </button>
+
+              <button
+                type="button"
+                disabled={pendingOption === null}
+                onClick={() => {
+                  if (pendingOption !== null) commitAnswer(pendingOption);
+                }}
+                className="min-h-[48px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-canvas-bg font-bold rounded-lg transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {currentIndex < questionsToUse.length - 1
+                  ? 'Confirmer la réponse'
+                  : 'Soumettre mon examen'}
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* Practice Mode Immediate Explanation Footer */}
+          {!isExamKioskMode && isAnswered && (
             <div className="mt-6 pt-5 border-t border-border-subtle space-y-4">
               <div className="bg-surface-elevated border-l-2 border-accent p-4 rounded-r-lg">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
@@ -646,7 +699,7 @@ const QuizView: React.FC<QuizViewProps> = ({
 
                 <button
                   type="button"
-                  onClick={handleNext}
+                  onClick={handleNextPractice}
                   className="min-h-[48px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-canvas-bg font-semibold rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {isSingleQuestionMode

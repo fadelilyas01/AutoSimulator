@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { UserProgress, DEFAULT_PROGRESS } from '../types';
+import { UserProgress, DEFAULT_PROGRESS, Jurisdiction } from '../types';
 import { parseUserProgress } from '../utils/validation';
 
 const STORAGE_KEY = 'autoecole_progress_v1';
@@ -57,13 +57,26 @@ export const useProgress = () => {
     });
   }, []);
 
-  const recordExamAttempt = useCallback((passed: boolean) => {
-    setProgress((prev) => ({
-      ...prev,
-      examAttempts: prev.examAttempts + 1,
-      examPassed: prev.examPassed || passed,
-    }));
-  }, []);
+  const recordExamAttempt = useCallback(
+    (passed: boolean, jurisdiction: Jurisdiction = 'qc', score = 0, total = 1) => {
+      setProgress((prev) => ({
+        ...prev,
+        examAttempts: prev.examAttempts + 1,
+        examPassed: prev.examPassed || passed,
+        examHistory: [
+          {
+            date: new Date().toISOString(),
+            jurisdiction,
+            passed,
+            score,
+            total,
+          },
+          ...prev.examHistory,
+        ].slice(0, 15),
+      }));
+    },
+    []
+  );
 
   const getCategorySuccessRate = useCallback(
     (category: string): number => {

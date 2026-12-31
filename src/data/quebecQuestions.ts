@@ -1,6 +1,7 @@
 import { OfficialQuestion } from '../types';
+import { QUEBEC_REAL_LIFE_EXTRA } from './quebecRealLifeExtra';
 
-export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
+const QUEBEC_BASE_QUESTIONS: OfficialQuestion[] = [
   // === SECTION 1 : CODE DE LA SÉCURITÉ ROUTIÈRE (csr) ===
   {
     id: 'qc_csr_1',
@@ -91,6 +92,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'csr',
     category: 'partage',
+    sceneType: 'school_bus_undivided',
+    realLifeTag: 'Vie active · Autobus scolaire',
     scenario:
       "Un autobus scolaire est immobilisé devant vous avec ses feux rouges intermittents allumés et son panneau d'arrêt déployé.",
     question: 'À quelle distance minimale devez-vous vous immobiliser ?',
@@ -154,6 +157,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'csr',
     category: 'priorites',
+    sceneType: 'emergency_corridor',
+    realLifeTag: 'Vie active · Corridor de sécurité',
     scenario:
       "Un véhicule de police et une dépanneuse sont immobilisés sur l'accotement droit de l'autoroute avec leurs gyrophares allumés.",
     question: 'Que vous impose la loi du corridor de sécurité ?',
@@ -331,6 +336,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'priorites',
+    sceneType: 'four_way_stop',
+    realLifeTag: 'Examen officiel · 4 arrêts',
     scenario:
       'Vous arrivez exactement en même temps qu’un autre véhicule à une intersection comportant des panneaux ARRÊT dans toutes les directions (4 arrêts). L’autre véhicule est à votre droite.',
     question: 'Qui a la priorité de passage ?',
@@ -352,6 +359,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'situations',
+    sceneType: 'winter_skid',
+    realLifeTag: 'Vie active · Conduite hivernale',
     scenario:
       'Vous roulez sur une route enneigée en hiver au Québec. La chaussée est partiellement glacée.',
     question: 'Quelle marge de sécurité (temps qui vous sépare du véhicule devant) devriez-vous maintenir ?',
@@ -373,6 +382,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'partage',
+    sceneType: 'truck_blind_spot',
+    realLifeTag: 'Vie active · Angle mort poids lourd',
     scenario:
       'Vous approchez d’un camion semi-remorque qui s’apprête à tourner à droite à une intersection urbaine.',
     question: 'Quel comportement sécuritaire devez-vous adopter ?',
@@ -436,6 +447,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'situations',
+    sceneType: 'broken_traffic_light',
+    realLifeTag: 'Vie active · Panne de feu',
     scenario:
       'Un feu de circulation est complètement éteint à cause d’une panne d’électricité dans le quartier.',
     question: 'Comment devez-vous aborder cette intersection ?',
@@ -457,6 +470,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'partage',
+    sceneType: 'mirror_cyclist',
+    realLifeTag: 'Vie active · Rétroviseur & cycliste',
     scenario:
       'Vous venez de vous stationner en parallèle le long d’une rue comportant une piste cyclable.',
     question: 'Comment ouvrir votre portière de manière sécuritaire pour éviter l’emportiérage ?',
@@ -478,6 +493,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'circulation',
+    sceneType: 'highway_merge',
+    realLifeTag: 'Vie active · Insertion autoroute',
     scenario:
       'Vous vous engagez sur une autoroute via une voie d’accélération. La circulation est fluide à 100 km/h.',
     question: 'Comment devez-vous utiliser la voie d’accélération ?',
@@ -499,6 +516,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'priorites',
+    sceneType: 'roundabout_2lane',
+    realLifeTag: 'Examen officiel · Giratoire',
     scenario:
       'Vous entrez dans un carrefour giratoire à une voie. Un véhicule circule déjà sur l’anneau à votre gauche.',
     question: 'Que devez-vous faire ?',
@@ -562,6 +581,8 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     jurisdiction: 'qc',
     section: 'comportements',
     category: 'partage',
+    sceneType: 'uncontrolled_crosswalk',
+    realLifeTag: 'Vie active · Passage piéton',
     scenario:
       'Vous approchez d’un passage pour piétons non contrôlé par un feu de circulation. Un piéton s’engage sur le passage.',
     question: 'Quelle est votre obligation au Québec ?',
@@ -578,4 +599,9 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
     timeLimit: 10,
     difficulty: 'facile',
   },
+];
+
+export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
+  ...QUEBEC_BASE_QUESTIONS,
+  ...QUEBEC_REAL_LIFE_EXTRA,
 ];
