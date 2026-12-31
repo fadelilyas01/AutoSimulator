@@ -1,9 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { RoadSceneType } from '../../types';
 
 interface RoadSceneGraphicProps {
   scene: RoadSceneType;
 }
+
+const PHOTO_SCENES: Partial<Record<RoadSceneType, string>> = {
+  school_bus_undivided: '/scenes/school-bus.jpg',
+  roundabout_2lane: '/scenes/roundabout.jpg',
+};
 
 const SCENE_LABELS: Record<RoadSceneType, string> = {
   four_way_stop: 'Intersection à quatre arrêts avec véhicule VOUS et véhicule A à droite',
@@ -22,6 +27,25 @@ const SCENE_LABELS: Record<RoadSceneType, string> = {
 
 const RoadSceneGraphic: React.FC<RoadSceneGraphicProps> = ({ scene }) => {
   const label = SCENE_LABELS[scene];
+  const photoSrc = PHOTO_SCENES[scene];
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (photoSrc && !imgFailed) {
+    return (
+      <div className="w-full rounded-xl overflow-hidden border border-border-subtle bg-cockpit-bg relative">
+        <img
+          src={photoSrc}
+          alt={label}
+          onError={() => setImgFailed(true)}
+          className="w-full h-52 sm:h-64 object-cover block"
+          loading="lazy"
+        />
+        <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-md bg-cockpit-bg/85 backdrop-blur-sm text-[11px] font-mono text-white">
+          Vue conducteur réaliste
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full rounded-xl overflow-hidden border border-border-subtle bg-[#1B2028]">

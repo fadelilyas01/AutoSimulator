@@ -8,15 +8,17 @@ interface DashboardProps {
 }
 
 const GEARS: Gear[] = ['P', 'R', 'N', 'D'];
+const ARC_RADIUS = 72;
+const ARC_CIRCUMFERENCE = Math.PI * ARC_RADIUS;
 
 const Dashboard: React.FC<DashboardProps> = ({ stats, onGearSelect }) => {
   const maxGaugeSpeed = 140;
-  const speedRatio = Math.min(stats.speed / maxGaugeSpeed, 1);
-  const needleRotation = -90 + speedRatio * 180;
+  const speedRatio = Math.min(Math.max(stats.speed / maxGaugeSpeed, 0), 1);
+  const strokeOffset = ARC_CIRCUMFERENCE * (1 - speedRatio);
   const isOverSpeed = stats.speed > stats.speedLimit;
 
   const getFuelColor = (fuel: number) => {
-    if (fuel > 50) return 'bg-accent';
+    if (fuel > 50) return 'bg-success';
     if (fuel > 20) return 'bg-warning';
     return 'bg-danger';
   };
@@ -24,25 +26,27 @@ const Dashboard: React.FC<DashboardProps> = ({ stats, onGearSelect }) => {
   return (
     <footer
       aria-label="Tableau de bord du véhicule"
-      className="bg-surface border-t border-border-subtle px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-4 relative z-20 select-none"
+      className="bg-cockpit-surface border-t border-cockpit-border px-4 sm:px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-4 relative z-20 select-none text-cockpit-text"
     >
       {/* Left: Indicators & Interactive Gear Selector */}
-      <div className="flex items-center gap-4 w-full md:w-1/3 justify-center md:justify-start">
+      <div className="flex items-center gap-3 w-full md:w-1/3 justify-center md:justify-start">
         <div
-          aria-label={stats.indicators === 'left' ? 'Clignotant gauche actif' : 'Clignotant gauche éteint'}
+          aria-label={
+            stats.indicators === 'left' ? 'Clignotant gauche actif' : 'Clignotant gauche éteint'
+          }
           className={`p-2.5 rounded-lg border transition-colors ${
             stats.indicators === 'left'
-              ? 'bg-warning/15 border-warning text-warning'
-              : 'bg-surface-elevated border-border-subtle text-text-muted'
+              ? 'bg-warning/20 border-warning text-warning'
+              : 'bg-cockpit-elevated border-cockpit-border text-cockpit-muted'
           }`}
         >
-          <ArrowLeft size={20} strokeWidth={2.2} aria-hidden="true" />
+          <ArrowLeft size={18} strokeWidth={2.4} aria-hidden="true" />
         </div>
 
         <div
           role="group"
           aria-label="Sélecteur de vitesse"
-          className="flex items-center gap-1 bg-canvas-bg p-1 rounded-lg border border-border-subtle"
+          className="flex items-center gap-1 bg-cockpit-bg p-1 rounded-lg border border-cockpit-border"
         >
           {GEARS.map((g) => (
             <button
@@ -53,8 +57,8 @@ const Dashboard: React.FC<DashboardProps> = ({ stats, onGearSelect }) => {
               aria-label={`Rapport ${g}`}
               className={`w-9 h-9 flex items-center justify-center rounded-md text-sm font-mono font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 stats.gear === g
-                  ? 'bg-accent text-canvas-bg'
-                  : 'text-text-muted hover:text-text-primary hover:bg-surface-elevated'
+                  ? 'bg-accent text-white'
+                  : 'text-cockpit-muted hover:text-cockpit-text hover:bg-cockpit-elevated'
               }`}
             >
               {g}
@@ -63,111 +67,113 @@ const Dashboard: React.FC<DashboardProps> = ({ stats, onGearSelect }) => {
         </div>
 
         <div
-          aria-label={stats.indicators === 'right' ? 'Clignotant droit actif' : 'Clignotant droit éteint'}
+          aria-label={
+            stats.indicators === 'right' ? 'Clignotant droit actif' : 'Clignotant droit éteint'
+          }
           className={`p-2.5 rounded-lg border transition-colors ${
             stats.indicators === 'right'
-              ? 'bg-warning/15 border-warning text-warning'
-              : 'bg-surface-elevated border-border-subtle text-text-muted'
+              ? 'bg-warning/20 border-warning text-warning'
+              : 'bg-cockpit-elevated border-cockpit-border text-cockpit-muted'
           }`}
         >
-          <ArrowRight size={20} strokeWidth={2.2} aria-hidden="true" />
+          <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
         </div>
       </div>
 
-      {/* Center: Speedometer & Speed Limit Sign */}
-      <div className="relative w-56 h-28 flex-shrink-0">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="w-56 h-56 rounded-full border-[12px] border-surface-elevated border-b-0 absolute top-0 left-0" />
+      {/* Center: Precision SVG Speedometer & Official Speed Limit Sign */}
+      <div className="relative flex items-center gap-4 flex-shrink-0">
+        <div className="relative w-48 h-24">
+          <svg viewBox="0 0 180 96" className="w-full h-full overflow-visible" aria-hidden="true">
+            {/* Background track arc */}
+            <path
+              d="M 18 86 A 72 72 0 0 1 162 86"
+              fill="none"
+              stroke="#222936"
+              strokeWidth="12"
+              strokeLinecap="round"
+            />
+            {/* Dynamic progress arc */}
+            <path
+              d="M 18 86 A 72 72 0 0 1 162 86"
+              fill="none"
+              stroke={isOverSpeed ? '#DC2626' : '#3B82F6'}
+              strokeWidth="12"
+              strokeLinecap="round"
+              strokeDasharray={ARC_CIRCUMFERENCE}
+              strokeDashoffset={strokeOffset}
+              style={{ transition: 'stroke-dashoffset 90ms linear, stroke 150ms ease' }}
+            />
+          </svg>
 
-          {[0, 20, 40, 60, 80, 100, 120, 140].map((tick, i) => {
-            const rot = -90 + (i / 7) * 180;
-            const isMajor = i % 2 === 0;
-            return (
-              <div
-                key={tick}
-                className="absolute top-28 left-28 w-0.5 h-28 origin-top"
-                style={{ transform: `rotate(${rot}deg)` }}
-              >
-                <div
-                  className={`w-full ${
-                    isMajor ? 'h-3 bg-text-secondary' : 'h-1.5 bg-text-muted'
-                  } absolute top-[-112px]`}
-                />
-              </div>
-            );
-          })}
-
-          <div className="absolute top-12 left-1/2 -translate-x-1/2 text-center">
+          <div className="absolute inset-x-0 bottom-0 text-center">
             <span
-              className={`text-4xl font-mono tabular-nums font-bold tracking-tight ${
-                isOverSpeed ? 'text-danger' : 'text-text-primary'
+              className={`text-3xl font-mono tabular-nums font-extrabold tracking-tight ${
+                isOverSpeed ? 'text-danger' : 'text-cockpit-text'
               }`}
             >
               {String(Math.floor(stats.speed)).padStart(3, '0')}
             </span>
-            <div className="text-[11px] text-text-muted font-medium uppercase tracking-widest">
+            <div className="text-[10px] text-cockpit-muted font-mono uppercase tracking-widest -mt-0.5">
               km/h
             </div>
           </div>
         </div>
 
-        {/* Speed Limit Road Sign */}
+        {/* Speed Limit Plate */}
         <div
           aria-label={`Limitation actuelle : ${stats.speedLimit} km/h`}
-          className={`absolute -top-1 -right-3 flex items-center justify-center w-12 h-12 rounded-full border-4 ${
+          className={`flex flex-col items-center justify-center w-12 h-14 rounded-lg border-2 ${
             isOverSpeed
-              ? 'border-danger bg-danger/15 text-danger'
-              : 'border-danger bg-slate-100 text-slate-900'
+              ? 'border-danger bg-danger/20 text-danger'
+              : 'border-slate-900 bg-white text-slate-900'
           }`}
         >
-          <span className="text-sm font-mono tabular-nums font-extrabold">{stats.speedLimit}</span>
+          <span className="text-[7px] font-extrabold uppercase tracking-tight leading-none">
+            MAX
+          </span>
+          <span className="text-base font-mono tabular-nums font-extrabold leading-tight">
+            {stats.speedLimit}
+          </span>
         </div>
-
-        {/* Needle */}
-        <div
-          className="absolute top-28 left-28 w-0.5 h-24 bg-danger origin-top z-10 rounded-full transition-transform duration-100 ease-out"
-          style={{ transform: `rotate(${needleRotation}deg) translateY(-100%)` }}
-        />
-        <div className="absolute top-28 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-surface-elevated rounded-full border border-border-strong z-20" />
       </div>
 
       {/* Right: Distance & Fuel */}
       <div className="flex items-center gap-4 w-full md:w-1/3 justify-center md:justify-end">
-        <div className="bg-canvas-bg px-3.5 py-2 rounded-lg border border-border-subtle flex items-center gap-3">
-          <MapPin size={16} className="text-accent" aria-hidden="true" />
+        <div className="bg-cockpit-bg px-3.5 py-2 rounded-lg border border-cockpit-border flex items-center gap-2.5">
+          <MapPin size={15} className="text-blue-400" aria-hidden="true" />
           <div>
-            <div className="text-[10px] text-text-muted uppercase font-semibold tracking-wider">
+            <div className="text-[10px] text-cockpit-muted uppercase font-semibold tracking-wider">
               Distance
             </div>
-            <div className="text-base font-mono tabular-nums font-bold text-text-primary leading-tight">
+            <div className="text-sm font-mono tabular-nums font-bold text-cockpit-text leading-tight">
               {(stats.distance / 1000).toFixed(2)}{' '}
-              <span className="text-xs text-text-muted font-sans font-normal">km</span>
+              <span className="text-xs text-cockpit-muted font-sans font-normal">km</span>
             </div>
           </div>
         </div>
 
         <div className="flex flex-col gap-1.5 w-32">
           <div className="flex justify-between items-center text-xs">
-            <span className="flex items-center gap-1 text-text-muted">
+            <span className="flex items-center gap-1 text-cockpit-muted">
               <ShieldCheck size={13} aria-hidden="true" /> État
             </span>
-            <span className="text-accent font-mono text-[11px] font-semibold">OK</span>
+            <span className="text-emerald-400 font-mono text-[11px] font-semibold">OK</span>
           </div>
 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-xs">
-              <span className="flex items-center gap-1 text-text-muted">
+              <span className="flex items-center gap-1 text-cockpit-muted">
                 <Fuel size={13} aria-hidden="true" /> Carburant
               </span>
               <span
                 className={`font-mono tabular-nums ${
-                  stats.fuel < 20 ? 'text-danger font-semibold' : 'text-text-secondary'
+                  stats.fuel < 20 ? 'text-danger font-semibold' : 'text-cockpit-text'
                 }`}
               >
                 {Math.floor(stats.fuel)}%
               </span>
             </div>
-            <div className="h-1.5 w-full bg-canvas-bg rounded-full overflow-hidden border border-border-subtle">
+            <div className="h-1.5 w-full bg-cockpit-bg rounded-full overflow-hidden border border-cockpit-border">
               <div
                 className={`h-full transition-transform duration-300 ease-out origin-left ${getFuelColor(
                   stats.fuel

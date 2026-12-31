@@ -1,74 +1,92 @@
 import { WeatherCondition } from '../types';
 
-interface RainDrop {
-    x: number;
-    y: number;
-    length: number;
-    speed: number;
+interface PrecipitationParticle {
+  x: number;
+  y: number;
+  length: number;
+  speed: number;
+  radius: number;
+  drift: number;
 }
 
-const rainDrops: RainDrop[] = [];
+const particles: PrecipitationParticle[] = [];
 
 export const initWeather = (width: number) => {
-    if (rainDrops.length === 0) {
-        for (let i = 0; i < 100; i++) {
-            rainDrops.push({
-                x: Math.random() * width,
-                y: Math.random() * -600,
-                length: 10 + Math.random() * 20,
-                speed: 15 + Math.random() * 10
-            });
-        }
-    }
+  particles.length = 0;
+  for (let i = 0; i < 110; i++) {
+    particles.push({
+      x: Math.random() * width,
+      y: Math.random() * 800,
+      length: 10 + Math.random() * 18,
+      speed: 12 + Math.random() * 10,
+      radius: 1.5 + Math.random() * 2.5,
+      drift: (Math.random() - 0.5) * 1.4,
+    });
+  }
 };
 
 export const drawWeather = (
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    condition: WeatherCondition,
-    gameSpeed: number
+  ctx: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  condition: WeatherCondition,
+  gameSpeed: number
 ) => {
-    const width = canvas.width;
-    const height = canvas.height;
+  const width = canvas.width;
+  const height = canvas.height;
 
-    if (condition === 'sunny') return;
+  if (condition === 'sunny') return;
+  if (particles.length === 0) initWeather(width);
 
-    if (condition === 'rainy') {
-        // Dark Overlay
-        ctx.fillStyle = 'rgba(0, 0, 20, 0.2)';
-        ctx.fillRect(0, 0, width, height);
+  if (condition === 'rainy') {
+    ctx.fillStyle = 'rgba(10, 20, 40, 0.22)';
+    ctx.fillRect(0, 0, width, height);
 
-        // Raindrops
-        if (rainDrops.length === 0) initWeather(width);
+    ctx.strokeStyle = 'rgba(148, 197, 255, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
 
-        ctx.strokeStyle = 'rgba(150, 180, 255, 0.6)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
+    particles.forEach((p) => {
+      p.y += p.speed;
+      p.x -= gameSpeed * 0.08;
 
-        rainDrops.forEach(drop => {
-            drop.y += drop.speed;
-            drop.x -= (gameSpeed * 0.1); // Wind effect
+      if (p.y > height) {
+        p.y = -20;
+        p.x = Math.random() * width;
+      }
+      if (p.x < 0) p.x = width;
+      if (p.x > width) p.x = 0;
 
-            if (drop.y > height) {
-                drop.y = -20;
-                drop.x = Math.random() * width;
-            }
-            if (drop.x < 0) drop.x = width;
-            if (drop.x > width) drop.x = 0;
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - gameSpeed * 0.04, p.y + p.length);
+    });
 
-            ctx.moveTo(drop.x, drop.y);
-            ctx.lineTo(drop.x - (gameSpeed * 0.05), drop.y + drop.length);
-        });
+    ctx.stroke();
+  } else if (condition === 'snowy') {
+    // Cool winter atmosphere overlay
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.14)';
+    ctx.fillRect(0, 0, width, height);
 
-        ctx.stroke();
-    }
-    else if (condition === 'foggy') {
-        // Fog Overlay
-        const gradient = ctx.createLinearGradient(0, 0, 0, height);
-        gradient.addColorStop(0, 'rgba(200, 210, 220, 0.8)');
-        gradient.addColorStop(1, 'rgba(200, 210, 220, 0.4)');
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+    particles.forEach((p) => {
+      p.y += p.speed * 0.26 + gameSpeed * 0.04;
+      p.x += p.drift;
 
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, width, height);
-    }
+      if (p.y > height) {
+        p.y = -10;
+        p.x = Math.random() * width;
+      }
+      if (p.x < 0) p.x = width;
+      if (p.x > width) p.x = 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (condition === 'foggy') {
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, 'rgba(203, 213, 225, 0.72)');
+    gradient.addColorStop(1, 'rgba(203, 213, 225, 0.28)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+  }
 };

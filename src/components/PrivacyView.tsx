@@ -95,9 +95,9 @@ const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack, onDataErased }) => {
         {statusMessage && (
           <div
             role="status"
-            className="mb-6 p-3.5 rounded-xl bg-accent/15 border border-accent/40 text-text-primary text-sm flex items-center gap-2.5"
+            className="mb-6 p-3.5 rounded-xl bg-success/10 border border-success/30 text-text-primary text-sm flex items-center gap-2.5"
           >
-            <CheckCircle2 size={18} className="text-accent shrink-0" aria-hidden="true" />
+            <CheckCircle2 size={18} className="text-success shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}

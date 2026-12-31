@@ -429,10 +429,26 @@ const QuizView: React.FC<QuizViewProps> = ({
     <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
       <div className="min-h-full flex items-center justify-center p-4 md:p-8">
         <div
-          className={`bg-surface p-5 sm:p-6 md:p-8 rounded-xl border ${
+          className={`bg-surface rounded-2xl border shadow-sm overflow-hidden ${
             isSingleQuestionMode ? 'border-danger/50' : 'border-border-subtle'
           } max-w-3xl w-full`}
         >
+          {/* Continuous Linear Progress Bar */}
+          {!isSingleQuestionMode && (
+            <div className="h-1.5 w-full bg-surface-elevated">
+              <div
+                className="h-full bg-accent transition-transform duration-300 ease-out origin-left"
+                style={{
+                  transform: `scaleX(${Math.max(
+                    0.02,
+                    Math.min(1, (currentIndex + (isAnswered ? 1 : 0.3)) / questionsToUse.length)
+                  )})`,
+                }}
+              />
+            </div>
+          )}
+
+          <div className="p-5 sm:p-6 md:p-8">
           {/* Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-border-subtle pb-4">
             <div className="flex items-center gap-2.5">
@@ -583,8 +599,8 @@ const QuizView: React.FC<QuizViewProps> = ({
                           <span
                             className={`w-6 h-6 rounded font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
                               isExamKioskMode && pendingOption === idx
-                                ? 'bg-accent text-canvas-bg'
-                                : 'bg-canvas-bg border border-border-subtle text-text-secondary'
+                                ? 'bg-accent text-white'
+                                : 'bg-surface border border-border-strong text-text-secondary'
                             }`}
                           >
                             {OPTION_LETTERS[idx] ?? idx + 1}
@@ -644,7 +660,7 @@ const QuizView: React.FC<QuizViewProps> = ({
                 onClick={() => {
                   if (pendingOption !== null) commitAnswer(pendingOption);
                 }}
-                className="min-h-[48px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-canvas-bg font-bold rounded-lg transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="min-h-[48px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-white font-bold rounded-lg transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {currentIndex < questionsToUse.length - 1
                   ? 'Confirmer la réponse'
@@ -700,7 +716,7 @@ const QuizView: React.FC<QuizViewProps> = ({
                 <button
                   type="button"
                   onClick={handleNextPractice}
-                  className="min-h-[48px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-canvas-bg font-semibold rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="min-h-[48px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-white font-semibold rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {isSingleQuestionMode
                     ? 'Retour au menu'
@@ -712,6 +728,7 @@ const QuizView: React.FC<QuizViewProps> = ({
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>

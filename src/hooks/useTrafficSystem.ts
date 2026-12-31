@@ -2,6 +2,7 @@ import { useRef, useCallback } from 'react';
 import { LANE_WIDTH, DEFAULT_SPEED_LIMIT, ROAD_WIDTH, CAR_WIDTH, CAR_HEIGHT } from '../constants';
 import {
   GameEvent,
+  RoadHazard,
   RoadSign,
   RoadSignType,
   TrafficCar,
@@ -17,15 +18,11 @@ const ROAD_SIGN_TYPES: RoadSignType[] = [
   'speed_50',
   'speed_70',
   'speed_90',
-  'speed_110',
   'yield',
   'danger_school',
-  'no_entry',
   'no_overtaking',
   'danger_pedestrian',
-  'danger_general',
   'priority_right',
-  'end_no_overtaking',
 ];
 
 const SIGN_QUIZ_TYPES = new Set<RoadSignType>([
@@ -47,11 +44,14 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
   const roadSigns = useRef<RoadSign[]>([]);
   const pedestrians = useRef<Pedestrian[]>([]);
   const crossings = useRef<PedestrianCrossing[]>([]);
+  const hazards = useRef<RoadHazard[]>([]);
   const currentSpeedLimit = useRef<number>(DEFAULT_SPEED_LIMIT);
 
   const nextId = useRef(1);
   const trafficSpawnTimerMs = useRef(0);
   const oncomingSpawnTimerMs = useRef(0);
+  const hazardSpawnTimerMs = useRef(6000);
+  const nextHazardKind = useRef<'school_bus' | 'emergency_corridor'>('school_bus');
   const speedingCooldownMs = useRef(0);
   const crashCooldownMs = useRef(0);
 
@@ -61,19 +61,41 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
     roadSigns.current = [];
     pedestrians.current = [];
     crossings.current = [];
+    hazards.current = [];
     currentSpeedLimit.current = DEFAULT_SPEED_LIMIT;
     trafficSpawnTimerMs.current = 0;
     oncomingSpawnTimerMs.current = 0;
+    hazardSpawnTimerMs.current = 6000;
     speedingCooldownMs.current = 0;
     crashCooldownMs.current = 0;
   }, []);
 
+  const spawnRoadHazard = useCallback((deltaTimeMs: number) => {
+    if (hazards.current.length > 0) return;
+    hazardSpawnTimerMs.current += deltaTimeMs;
+    if (hazardSpawnTimerMs.current < 16000) return;
+    hazardSpawnTimerMs.current = 0;
+
+    const kind = nextHazardKind.current;
+    nextHazardKind.current = kind === 'school_bus' ? 'emergency_corridor' : 'school_bus';
+
+    hazards.current.push({
+      id: nextId.current++,
+      kind,
+      x: kind === 'school_bus' ? LANE_WIDTH - 10 : ROAD_WIDTH / 2 - 4,
+      y: -900,
+      active: true,
+      timerMs: 0,
+      resolved: false,
+    });
+  }, []);
+
   const spawnTraffic = useCallback((weatherCondition: WeatherCondition, deltaTimeMs: number) => {
     trafficSpawnTimerMs.current += deltaTimeMs;
-    if (trafficSpawnTimerMs.current < 2200) return;
+    if (trafficSpawnTimerMs.current < 2400) return;
     trafficSpawnTimerMs.current = 0;
 
-    const lane = Math.floor(Math.random() * 2); // 0 (center) or 1 (right)
+    const lane = Math.floor(Math.random() * 2);
     const tooClose = traffic.current.some(
       (t) => t.direction === 'same' && t.lane === lane && t.y < -350
     );
@@ -81,7 +103,7 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
 
     let baseSpeed = 45 + Math.random() * 25;
     if (weatherCondition === 'rainy') baseSpeed *= 0.8;
-    if (weatherCondition === 'foggy') baseSpeed *= 0.7;
+    if (weatherCondition === 'foggy' || weatherCondition === 'snowy') baseSpeed *= 0.7;
 
     traffic.current.push({
       id: nextId.current++,
@@ -104,18 +126,16 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
   const spawnOncomingTraffic = useCallback(
     (weatherCondition: WeatherCondition, deltaTimeMs: number) => {
       oncomingSpawnTimerMs.current += deltaTimeMs;
-      if (oncomingSpawnTimerMs.current < 1900) return;
+      if (oncomingSpawnTimerMs.current < 2100) return;
       oncomingSpawnTimerMs.current = 0;
 
       const lane = -1;
-      const tooClose = traffic.current.some(
-        (t) => t.direction === 'opposite' && t.y < -200
-      );
+      const tooClose = traffic.current.some((t) => t.direction === 'opposite' && t.y < -200);
       if (tooClose) return;
 
       let baseSpeed = 55 + Math.random() * 30;
       if (weatherCondition === 'rainy') baseSpeed *= 0.85;
-      if (weatherCondition === 'foggy') baseSpeed *= 0.75;
+      if (weatherCondition === 'foggy' || weatherCondition === 'snowy') baseSpeed *= 0.72;
 
       traffic.current.push({
         id: nextId.current++,
@@ -163,6 +183,7 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
       type,
       y: -1300,
       hasPassed: false,
+      stoppedProperly: false,
     });
   }, []);
 
@@ -172,11 +193,12 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
       playerSpeed: number,
       playerX: number,
       playerYScreen: number
-    ): { collided: boolean } => {
+    ): { collided: boolean; activeBanner: string | null } => {
       const clampedMs = Math.min(deltaTimeMs, 50);
       const dtSec = clampedMs / 1000;
       const moveY = playerSpeed * 9 * dtSec;
       let collided = false;
+      let activeBanner: string | null = null;
 
       if (speedingCooldownMs.current > 0) speedingCooldownMs.current -= clampedMs;
       if (crashCooldownMs.current > 0) crashCooldownMs.current -= clampedMs;
@@ -190,7 +212,69 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
         );
       }
 
-      // 1. Traffic lights (time-based transitions)
+      // 0. Real-World Road Hazards (School Bus & Emergency Corridor)
+      hazards.current.forEach((hazard) => {
+        hazard.y += moveY;
+
+        if (hazard.kind === 'school_bus') {
+          if (hazard.y > -200 && hazard.y < playerYScreen + 100) {
+            hazard.timerMs += clampedMs;
+            if (hazard.timerMs > 6500) {
+              hazard.active = false;
+            }
+          }
+
+          if (hazard.active && hazard.y > -120 && hazard.y < playerYScreen + 40) {
+            activeBanner = 'AUTOBUS SCOLAIRE FEUX CLIGNOTANTS — ARRÊT OBLIGATOIRE (> 5 m)';
+          }
+
+          // Check proper stop behind school bus
+          if (
+            !hazard.resolved &&
+            hazard.active &&
+            playerYScreen - hazard.y > 60 &&
+            playerYScreen - hazard.y < 220 &&
+            playerSpeed <= 4
+          ) {
+            hazard.resolved = true;
+            onEvent(
+              GameEvent.GOOD_STOP,
+              "Excellent arrêt sécuritaire derrière l'autobus scolaire ! Patientez jusqu'à l'extinction des feux rouges."
+            );
+          }
+
+          // Illegal pass of flashing school bus
+          if (!hazard.resolved && hazard.active && hazard.y > playerYScreen - 10 && playerSpeed > 8) {
+            hazard.resolved = true;
+            onEvent(
+              GameEvent.STOP_SIGN_IGNORED,
+              "Dépassement illégal d'un autobus scolaire feux rouges clignotants !"
+            );
+          }
+        } else if (hazard.kind === 'emergency_corridor') {
+          if (hazard.y > -180 && hazard.y < playerYScreen + 40) {
+            activeBanner = 'CORRIDOR DE SÉCURITÉ / MOVE OVER — RALENTISSEZ ET CHANGEZ DE VOIE';
+          }
+
+          if (!hazard.resolved && hazard.y > playerYScreen - 20) {
+            hazard.resolved = true;
+            if (playerX > 35 && playerSpeed > 35) {
+              onEvent(
+                GameEvent.LANE_CHANGE_NO_SIGNAL,
+                "Corridor de sécurité non respecté ! Vous auriez dû ralentir et libérer la voie adjacente au véhicule d'urgence."
+              );
+            } else {
+              onEvent(
+                GameEvent.GOOD_STOP,
+                "Corridor de sécurité (Move Over) parfaitement respecté autour du véhicule d'urgence."
+              );
+            }
+          }
+        }
+      });
+      hazards.current = hazards.current.filter((h) => h.y < 1400);
+
+      // 1. Traffic lights
       trafficLights.current.forEach((light) => {
         light.y += moveY;
         light.timer += clampedMs;
@@ -214,7 +298,7 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
                 x: fromLeft ? -ROAD_WIDTH / 2 - 28 : ROAD_WIDTH / 2 + 28,
                 y: linkedCrossing.y,
                 targetX: fromLeft ? ROAD_WIDTH / 2 + 28 : -ROAD_WIDTH / 2 - 28,
-                speed: 75 + Math.random() * 35, // px/sec
+                speed: 75 + Math.random() * 35,
                 state: 'waiting',
                 crossingId: linkedCrossing.id,
               });
@@ -256,9 +340,7 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
         if (ped.state === 'crossing') {
           const dir = ped.targetX > ped.x ? 1 : -1;
           ped.x += dir * ped.speed * dtSec;
-          if (Math.abs(ped.x - ped.targetX) < 6) {
-            ped.state = 'done';
-          }
+          if (Math.abs(ped.x - ped.targetX) < 6) ped.state = 'done';
         }
 
         if (ped.state === 'crossing') {
@@ -273,11 +355,22 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
       });
       pedestrians.current = pedestrians.current.filter((p) => p.y < 1400 && p.state !== 'done');
 
-      // 4. Road signs
+      // 4. Road signs + real STOP / ARRÊT enforcement
       roadSigns.current.forEach((sign) => {
         sign.y += moveY;
 
-        // Check right shoulder collision with sign pole
+        if (sign.type === 'stop' && !sign.hasPassed) {
+          if (sign.y > playerYScreen - 130 && sign.y < playerYScreen + 15) {
+            if (!activeBanner) {
+              activeBanner = 'ARRÊT / STOP DEVANT — IMMOBILISATION COMPLÈTE REQUISE';
+            }
+            if (!sign.stoppedProperly && playerSpeed <= 6) {
+              sign.stoppedProperly = true;
+              onEvent(GameEvent.GOOD_STOP, "Arrêt complet respecté à la ligne d'arrêt.");
+            }
+          }
+        }
+
         const signX = ROAD_WIDTH / 2 + 28;
         const hitSign =
           !sign.hasPassed &&
@@ -292,13 +385,20 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
           return;
         }
 
-        if (!sign.hasPassed && sign.y > playerYScreen) {
+        if (!sign.hasPassed && sign.y > playerYScreen + 18) {
           sign.hasPassed = true;
+          if (sign.type === 'stop' && !sign.stoppedProperly) {
+            onEvent(
+              GameEvent.STOP_SIGN_IGNORED,
+              'Arrêt obligatoire brûlé devant le panneau ARRÊT / STOP !'
+            );
+            return;
+          }
+
           let msg = '';
           switch (sign.type) {
             case 'stop':
-              msg = 'Panneau STOP.';
-              break;
+              return;
             case 'speed_30':
               currentSpeedLimit.current = 30;
               msg = 'Limitation 30 km/h.';
@@ -323,28 +423,28 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
               msg = 'Panneau Cédez le Passage.';
               break;
             case 'danger_school':
-              msg = 'Panneau Attention École.';
+              msg = 'Zone scolaire — ralentissez et surveillez les abords.';
               break;
             case 'no_entry':
               msg = 'Panneau Sens Interdit.';
               break;
             case 'no_overtaking':
-              msg = 'Panneau Interdiction de Doubler.';
+              msg = 'Interdiction de dépasser.';
               break;
             case 'danger_pedestrian':
-              msg = 'Panneau Danger Piétons.';
+              msg = 'Danger piétons — préparez-vous à céder le passage.';
               break;
             case 'danger_general':
               msg = 'Panneau Danger.';
               break;
             case 'priority_right':
-              msg = 'Panneau Priorité à Droite.';
+              msg = 'Priorité à droite.';
               break;
             case 'end_no_overtaking':
-              msg = "Fin d'Interdiction de Doubler.";
+              msg = "Fin d'interdiction de dépasser.";
               break;
           }
-          onEvent(GameEvent.SIGN_PASSED, msg);
+          if (msg) onEvent(GameEvent.SIGN_PASSED, msg);
         }
       });
       roadSigns.current = roadSigns.current.filter((s) => s.y < 1400);
@@ -383,11 +483,9 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
             car.speed += 12 * dtSec;
           }
         } else {
-          // Oncoming traffic travels downward towards the player
           car.y += (car.speed + playerSpeed) * 6.5 * dtSec;
         }
 
-        // Player-to-traffic AABB collision
         const hitX = Math.abs(car.x - playerX) < CAR_WIDTH - 6;
         const hitY = Math.abs(car.y - playerYScreen) < CAR_HEIGHT - 8;
         if (hitX && hitY && !car.hasCollided && crashCooldownMs.current <= 0) {
@@ -405,7 +503,7 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
 
       traffic.current = traffic.current.filter((c) => c.y < 1400 && c.y > -1200);
 
-      return { collided };
+      return { collided, activeBanner };
     },
     [onEvent]
   );
@@ -416,8 +514,10 @@ export const useTrafficSystem = (onEvent: (event: GameEvent, context: string) =>
     roadSigns,
     pedestrians,
     crossings,
+    hazards,
     currentSpeedLimit,
     resetTraffic,
+    spawnRoadHazard,
     spawnTraffic,
     spawnOncomingTraffic,
     spawnTrafficLight,

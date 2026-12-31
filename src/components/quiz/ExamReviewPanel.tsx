@@ -93,7 +93,7 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
-                          secPassed ? 'bg-accent/15 text-accent' : 'bg-danger/15 text-danger'
+                          secPassed ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'
                         }`}
                       >
                         {secPassed ? 'RÉUSSI' : `< ${sec.passThresholdPct}%`}
@@ -125,7 +125,7 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
             <button
               type="button"
               onClick={onRestart}
-              className="flex-1 min-h-[48px] px-4 py-3 bg-accent hover:bg-accent-hover text-canvas-bg font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex-1 min-h-[48px] px-4 py-3 bg-accent hover:bg-accent-hover text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <RotateCcw size={16} aria-hidden="true" />
               Nouvel essai
@@ -180,7 +180,7 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
                         : 'Temps écoulé (aucune réponse)'}
                     </span>
                   </div>
-                  <div className="flex items-start gap-2 text-accent bg-accent/10 p-2.5 rounded-lg">
+                  <div className="flex items-start gap-2 text-success bg-success/10 p-2.5 rounded-lg">
                     <CheckCircle2 size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
                       <strong>Bonne réponse :</strong>{' '}

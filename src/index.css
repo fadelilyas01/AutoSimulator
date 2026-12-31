@@ -1,27 +1,36 @@
 @import "tailwindcss";
 
 @theme {
-  /* Surfaces — Matte Asphalt & Cool Slate (90%) */
-  --color-canvas-bg: #111317;
-  --color-surface: #181b21;
-  --color-surface-elevated: #22262e;
-  --color-surface-hover: #2a2f3a;
+  /* Editorial Anti-Glare Light Surfaces (Platform, Learning Center, Official Exam Kiosk) */
+  --color-canvas-bg: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #edf1f5;
+  --color-surface-hover: #e2e8f0;
 
-  /* Borders & Text Hierarchy (8%) */
-  --color-border-subtle: #2b313c;
-  --color-border-strong: #3d4554;
-  --color-text-primary: #f1f3f5;
-  --color-text-secondary: #b4bcc8;
-  --color-text-muted: #7e8796;
+  /* Borders & Text Hierarchy (WCAG AAA Contrast) */
+  --color-border-subtle: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
 
-  /* Single Brand Accent — Road-Sign Emerald (2%) */
-  --color-accent: #10b981;
-  --color-accent-hover: #0ea571;
+  /* Single Institutional Brand Accent (Road Cobalt) */
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
 
   /* Semantic Muted Status Colors */
+  --color-success: #059669;
   --color-warning: #d97706;
   --color-danger: #dc2626;
-  --color-info: #3b82f6;
+  --color-info: #2563eb;
+
+  /* Dedicated Dark Cockpit Tokens (Driving Simulator & Dashboard only) */
+  --color-cockpit-bg: #11151c;
+  --color-cockpit-surface: #181d26;
+  --color-cockpit-elevated: #222936;
+  --color-cockpit-border: #2c3545;
+  --color-cockpit-text: #f1f5f9;
+  --color-cockpit-muted: #94a3b8;
 
   /* Typography */
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

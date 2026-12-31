@@ -16,20 +16,20 @@ const OPTIONS: Array<{
   {
     id: 'strict',
     label: 'Strict',
-    icon: <ShieldAlert size={18} aria-hidden="true" />,
-    desc: 'Exigeant et direct.',
+    icon: <ShieldAlert size={15} aria-hidden="true" />,
+    desc: 'Direct & rigoureux',
   },
   {
     id: 'zen',
     label: 'Zen',
-    icon: <Feather size={18} aria-hidden="true" />,
-    desc: 'Calme et rassurant.',
+    icon: <Feather size={15} aria-hidden="true" />,
+    desc: 'Calme & rassurant',
   },
   {
     id: 'technical',
     label: 'Technique',
-    icon: <Wrench size={18} aria-hidden="true" />,
-    desc: 'Physique & éco-conduite.',
+    icon: <Wrench size={15} aria-hidden="true" />,
+    desc: 'Physique & éco',
   },
 ];
 
@@ -38,7 +38,7 @@ const PersonalitySelector: React.FC<PersonalitySelectorProps> = ({ current, onSe
     <div
       role="radiogroup"
       aria-label="Style pédagogique du moniteur"
-      className="grid grid-cols-3 gap-3 w-full max-w-lg"
+      className="grid grid-cols-3 gap-2 w-full"
     >
       {OPTIONS.map((opt) => {
         const isSelected = current === opt.id;
@@ -49,23 +49,23 @@ const PersonalitySelector: React.FC<PersonalitySelectorProps> = ({ current, onSe
             role="radio"
             aria-checked={isSelected}
             onClick={() => onSelect(opt.id)}
-            className={`flex flex-col items-start p-3.5 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left transition-colors min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               isSelected
-                ? 'bg-surface-elevated border-accent text-text-primary'
+                ? 'bg-accent/8 border-accent text-text-primary shadow-xs'
                 : 'bg-surface border-border-subtle text-text-secondary hover:bg-surface-elevated hover:border-border-strong'
             }`}
           >
             <div
-              className={`mb-2 p-2 rounded-lg border ${
-                isSelected
-                  ? 'bg-accent/15 border-accent/40 text-accent'
-                  : 'bg-canvas-bg border-border-subtle text-text-muted'
+              className={`p-1.5 rounded-md shrink-0 ${
+                isSelected ? 'bg-accent text-white' : 'bg-surface-elevated text-text-muted'
               }`}
             >
               {opt.icon}
             </div>
-            <span className="font-semibold text-sm text-text-primary">{opt.label}</span>
-            <span className="text-xs text-text-muted mt-0.5 leading-snug">{opt.desc}</span>
+            <div className="min-w-0">
+              <div className="font-semibold text-xs text-text-primary truncate">{opt.label}</div>
+              <div className="text-[11px] text-text-muted truncate">{opt.desc}</div>
+            </div>
           </button>
         );
       })}

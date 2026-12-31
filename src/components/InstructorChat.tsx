@@ -20,40 +20,38 @@ const InstructorChat: React.FC<InstructorChatProps> = ({ messages, isLoading }) 
     <aside
       aria-label="Retours du moniteur IA"
       aria-live="polite"
-      className="absolute top-4 right-4 w-80 max-h-96 flex flex-col gap-2 z-30 pointer-events-none"
+      className="absolute top-16 right-4 w-72 sm:w-80 max-h-80 flex flex-col gap-2 z-20 pointer-events-none"
     >
-      <div className="bg-surface/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-border-subtle flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-surface-elevated rounded-lg border border-border-subtle text-accent">
-            <User size={16} aria-hidden="true" />
+      <div className="bg-cockpit-surface/95 backdrop-blur-sm px-3 py-2 rounded-xl border border-cockpit-border flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-cockpit-elevated rounded-lg border border-cockpit-border text-blue-400">
+            <User size={14} aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-text-primary font-semibold text-xs uppercase tracking-wider">
+            <h3 className="text-cockpit-text font-semibold text-xs uppercase tracking-wider">
               Moniteur IA
             </h3>
-            <p className="text-[11px] text-text-muted">Retour temps réel</p>
+            <p className="text-[10px] text-cockpit-muted">Retour temps réel</p>
           </div>
         </div>
-        {isLoading && (
-          <span className="text-[11px] font-mono text-accent">Analyse...</span>
-        )}
+        {isLoading && <span className="text-[11px] font-mono text-blue-400">Analyse...</span>}
       </div>
 
       <div
         ref={scrollRef}
-        className="flex flex-col gap-2 overflow-y-auto max-h-[280px] pointer-events-auto pr-1"
+        className="flex flex-col gap-1.5 overflow-y-auto max-h-[220px] pointer-events-auto pr-1"
       >
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`p-3 rounded-lg text-xs leading-relaxed border-l-2 bg-surface/95 border border-border-subtle ${
+            className={`p-2.5 rounded-lg text-xs leading-relaxed border-l-2 bg-cockpit-surface/95 border border-cockpit-border text-cockpit-text ${
               msg.type === 'error'
-                ? 'border-l-danger text-text-primary'
+                ? 'border-l-danger'
                 : msg.type === 'success'
-                  ? 'border-l-accent text-text-primary'
+                  ? 'border-l-success'
                   : msg.type === 'warning'
-                    ? 'border-l-warning text-text-primary'
-                    : 'border-l-info text-text-secondary'
+                    ? 'border-l-warning'
+                    : 'border-l-blue-500'
             }`}
           >
             {msg.text}
@@ -61,7 +59,7 @@ const InstructorChat: React.FC<InstructorChatProps> = ({ messages, isLoading }) 
         ))}
 
         {messages.length === 0 && (
-          <div className="p-3 bg-surface/90 rounded-lg text-xs text-text-muted border border-border-subtle">
+          <div className="p-2.5 bg-cockpit-surface/90 rounded-lg text-xs text-cockpit-muted border border-cockpit-border">
             Passez en rapport D (touche 4 ou clic sur D) puis accélérez avec la flèche haut.
           </div>
         )}

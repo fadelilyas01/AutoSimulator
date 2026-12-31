@@ -320,6 +320,11 @@ export const drawCar = (
   ctx.fillRect(-wheelOffsetX - wheelW, CAR_HEIGHT / 2 - 19, wheelW, wheelH);
   ctx.fillRect(wheelOffsetX, CAR_HEIGHT / 2 - 19, wheelW, wheelH);
 
+  // Side mirrors
+  ctx.fillStyle = color;
+  ctx.fillRect(-CAR_WIDTH / 2 - 4, -CAR_HEIGHT / 2 + 19, 4, 6);
+  ctx.fillRect(CAR_WIDTH / 2, -CAR_HEIGHT / 2 + 19, 4, 6);
+
   // Body
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -332,9 +337,18 @@ export const drawCar = (
   ctx.roundRect(-CAR_WIDTH / 2 + 4, -CAR_HEIGHT / 2 + 12, CAR_WIDTH - 8, CAR_HEIGHT - 24, 5);
   ctx.fill();
 
-  // Windshield & rear glass
+  // Windshield & glass reflection
   ctx.fillStyle = '#1E293B';
   ctx.fillRect(-CAR_WIDTH / 2 + 5, -CAR_HEIGHT / 2 + 17, CAR_WIDTH - 10, 14);
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+  ctx.beginPath();
+  ctx.moveTo(-CAR_WIDTH / 2 + 6, -CAR_HEIGHT / 2 + 18);
+  ctx.lineTo(-CAR_WIDTH / 2 + 16, -CAR_HEIGHT / 2 + 18);
+  ctx.lineTo(-CAR_WIDTH / 2 + 10, -CAR_HEIGHT / 2 + 30);
+  ctx.lineTo(-CAR_WIDTH / 2 + 6, -CAR_HEIGHT / 2 + 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#1E293B';
   ctx.fillRect(-CAR_WIDTH / 2 + 6, CAR_HEIGHT / 2 - 16, CAR_WIDTH - 12, 9);
 
   // Front headlights
@@ -460,5 +474,150 @@ export const drawCrossing = (ctx: CanvasRenderingContext2D, y: number, roadWidth
   for (let i = 0; i < numStripes; i++) {
     ctx.fillRect(startX + i * (stripeWidth + gap), y - stripeHeight / 2, stripeWidth, stripeHeight);
   }
+  ctx.restore();
+};
+
+export const drawStopPavementLine = (
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  jurisdiction: Jurisdiction = 'qc'
+) => {
+  ctx.save();
+  // White stop bar across right-hand travel lanes
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';
+  ctx.fillRect(-ROAD_WIDTH / 6 + 6, y, (ROAD_WIDTH * 2) / 3 - 14, 7);
+
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(jurisdiction === 'qc' ? 'ARRÊT' : 'STOP', ROAD_WIDTH / 6, y + 14);
+  ctx.restore();
+};
+
+export const drawSchoolBus = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  flashingActive: boolean,
+  jurisdiction: Jurisdiction = 'qc'
+) => {
+  ctx.save();
+  ctx.translate(x, y);
+
+  const busW = 50;
+  const busH = 112;
+
+  // Red 5m stopping zone behind bus when flashing
+  if (flashingActive) {
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.16)';
+    ctx.fillRect(-ROAD_WIDTH / 2 - x + 8, busH / 2 + 4, ROAD_WIDTH - 16, 75);
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(-ROAD_WIDTH / 2 - x + 8, busH / 2 + 78);
+    ctx.lineTo(ROAD_WIDTH / 2 - x - 8, busH / 2 + 78);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  ctx.beginPath();
+  ctx.roundRect(-busW / 2 - 2, -busH / 2 + 3, busW + 4, busH + 4, 8);
+  ctx.fill();
+
+  // Yellow body
+  ctx.fillStyle = '#EAB308';
+  ctx.beginPath();
+  ctx.roundRect(-busW / 2, -busH / 2, busW, busH, 7);
+  ctx.fill();
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Roof escape hatches
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.fillRect(-10, -24, 20, 14);
+  ctx.fillRect(-10, 12, 20, 14);
+
+  // Windshield
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(-busW / 2 + 5, -busH / 2 + 8, busW - 10, 14);
+
+  // Label
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(jurisdiction === 'qc' ? 'ÉCOLIERS' : 'SCHOOL', 0, 44);
+
+  // Flashing red alternating beacons + stop arm
+  if (flashingActive) {
+    const phase = Math.floor(Date.now() / 240) % 2 === 0;
+    ctx.fillStyle = phase ? '#EF4444' : '#7F1D1D';
+    ctx.shadowColor = '#EF4444';
+    ctx.shadowBlur = phase ? 16 : 0;
+    ctx.beginPath();
+    ctx.arc(-14, busH / 2 - 4, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = !phase ? '#EF4444' : '#7F1D1D';
+    ctx.shadowBlur = !phase ? 16 : 0;
+    ctx.beginPath();
+    ctx.arc(14, busH / 2 - 4, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Extended left red STOP arm
+    ctx.fillStyle = '#DC2626';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(-busW / 2 - 12, -22, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+};
+
+export const drawEmergencyVehicle = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Safety buffer corridor zone on adjacent right lane
+  ctx.fillStyle = 'rgba(59, 130, 246, 0.14)';
+  ctx.fillRect(-105, -85, 82, 170);
+  ctx.strokeStyle = 'rgba(96, 165, 250, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 5]);
+  ctx.strokeRect(-105, -85, 82, 170);
+  ctx.setLineDash([]);
+
+  // Cruiser body
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.roundRect(-20, -36, 40, 72, 7);
+  ctx.fill();
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(-18, -14, 36, 26);
+
+  // Windshield
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(-15, -24, 30, 10);
+
+  // Alternating Red/Blue Lightbar
+  const phase = Math.floor(Date.now() / 160) % 2 === 0;
+  ctx.fillStyle = phase ? '#EF4444' : '#3B82F6';
+  ctx.shadowColor = phase ? '#EF4444' : '#3B82F6';
+  ctx.shadowBlur = 18;
+  ctx.fillRect(-14, -4, 13, 6);
+
+  ctx.fillStyle = phase ? '#3B82F6' : '#EF4444';
+  ctx.shadowColor = phase ? '#3B82F6' : '#EF4444';
+  ctx.fillRect(1, -4, 13, 6);
+  ctx.shadowBlur = 0;
+
   ctx.restore();
 };

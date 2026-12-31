@@ -9,7 +9,7 @@ export enum GameState {
 export type Jurisdiction = 'qc' | 'on' | 'fr';
 export type Language = 'fr' | 'en';
 export type Personality = 'strict' | 'zen' | 'technical';
-export type WeatherCondition = 'sunny' | 'rainy' | 'foggy';
+export type WeatherCondition = 'sunny' | 'rainy' | 'foggy' | 'snowy';
 export type Gear = 'P' | 'R' | 'N' | 'D';
 export type IndicatorState = 'left' | 'right' | 'off';
 
@@ -160,6 +160,17 @@ export interface RoadSign {
   type: RoadSignType;
   y: number;
   hasPassed: boolean;
+  stoppedProperly?: boolean;
+}
+
+export interface RoadHazard {
+  id: number;
+  kind: 'school_bus' | 'emergency_corridor';
+  x: number;
+  y: number;
+  active: boolean;
+  timerMs: number;
+  resolved: boolean;
 }
 
 export interface TrafficLight {

@@ -84,7 +84,7 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
             <p className="text-sm text-text-secondary mt-1">{jConfig.subtitle}</p>
           </div>
 
-          <div className="bg-surface rounded-xl px-5 py-3.5 border border-border-subtle flex items-center gap-4 w-full md:w-auto">
+          <div className="bg-surface rounded-xl px-5 py-3.5 border border-border-subtle shadow-xs flex items-center gap-4 w-full md:w-auto">
             <div className="w-10 h-10 rounded-lg bg-accent/15 border border-accent/30 text-accent flex items-center justify-center shrink-0">
               <Trophy size={20} aria-hidden="true" />
             </div>
@@ -184,9 +184,10 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
             <div className="w-10 h-10 rounded-lg bg-surface-elevated border border-border-subtle text-info flex items-center justify-center mb-3.5">
               <Timer size={20} aria-hidden="true" />
             </div>
-            <h2 className="text-sm font-bold text-text-primary mb-1">Mises en situation</h2>
+            <h2 className="text-sm font-bold text-text-primary mb-1">Cas réels (Visuels)</h2>
             <p className="text-xs text-text-secondary leading-relaxed">
-              Situations réelles chronométrées (10 à 15 s par décision).
+              Scènes illustrées chronométrées : 4-arrêts, autobus scolaire, corridor, hiver, angles
+              morts.
             </p>
           </button>
 

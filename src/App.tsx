@@ -1,221 +1,57 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import GameCanvas from './components/GameCanvas';
-import Dashboard from './components/Dashboard';
-import InstructorChat from './components/InstructorChat';
+import React, { useState, Suspense, lazy } from 'react';
 import QuizView from './components/QuizView';
 import QuizMenu from './components/QuizMenu';
 import PersonalitySelector from './components/PersonalitySelector';
-import GameHUD from './components/GameHUD';
 import PrivacyView from './components/PrivacyView';
-import {
-  GameState,
-  CarStats,
-  GameEvent,
-  Gear,
-  InstructorMessage,
-  Jurisdiction,
-  Personality,
-  QuizMode,
-} from './types';
-import { INITIAL_STATS } from './constants';
+import { GameState, Jurisdiction, Personality, QuizMode } from './types';
 import { JURISDICTION_LIST, JURISDICTIONS } from './data/jurisdictions';
-import { getInstructorFeedback, evaluateSession } from './services/geminiService';
-import { useTTS } from './hooks/useTTS';
-import { useGameLogic } from './hooks/useGameLogic';
-import { generateSafeId } from './utils/validation';
-import { Play, BookOpen, Car, ShieldCheck } from 'lucide-react';
+import { useProgress } from './hooks/useProgress';
+import {
+  Play,
+  BookOpen,
+  Car,
+  ShieldCheck,
+  GraduationCap,
+  CheckCircle2,
+  ArrowRight,
+  RotateCcw,
+} from 'lucide-react';
+
+const GuidedSimulator3D = lazy(() => import('./components/simulator/GuidedSimulator3D'));
 
 const App: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>(GameState.MENU);
   const [jurisdiction, setJurisdiction] = useState<Jurisdiction>('qc');
-  const [sessionKey, setSessionKey] = useState(0);
-  const [stats, setStats] = useState<CarStats>(INITIAL_STATS);
-  const [selectedGear, setSelectedGear] = useState<Gear>('P');
-  const [messages, setMessages] = useState<InstructorMessage[]>([]);
-  const [loadingAI, setLoadingAI] = useState(false);
-  const [forcedQuizType, setForcedQuizType] = useState<string | null>(null);
-  const [isMuted, setIsMuted] = useState(false);
-  const [sessionSummary, setSessionSummary] = useState<string | null>(null);
-
   const [quizMode, setQuizMode] = useState<QuizMode>('libre');
   const [quizCategory, setQuizCategory] = useState<string | null>(null);
   const [showQuizMenu, setShowQuizMenu] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [personality, setPersonality] = useState<Personality>('strict');
+  const [, setRefreshTick] = useState(0);
 
-  const sessionStartRef = useRef<number>(Date.now());
-  const startMissionTimeoutRef = useRef<number | null>(null);
-  const feedbackAbortRef = useRef<AbortController | null>(null);
-
-  const { speak, cancel: cancelTTS } = useTTS(isMuted);
-
-  const {
-    points,
-    currentMission,
-    infractions,
-    isGameOver,
-    missionSuccess,
-    handleInfraction,
-    updateMission,
-    startNextMission,
-    resetGame,
-  } = useGameLogic(jurisdiction);
-
-  // Cleanup timers and pending requests on unmount
-  useEffect(() => {
-    return () => {
-      if (startMissionTimeoutRef.current !== null) {
-        window.clearTimeout(startMissionTimeoutRef.current);
-      }
-      feedbackAbortRef.current?.abort();
-    };
-  }, []);
-
-  // Generate session summary when session ends
-  useEffect(() => {
-    if (!isGameOver && !missionSuccess) return;
-
-    const controller = new AbortController();
-    const durationSec = Math.max(1, (Date.now() - sessionStartRef.current) / 1000);
-
-    void evaluateSession(
-      infractions,
-      durationSec,
-      stats.distance,
-      personality,
-      controller.signal
-    ).then((summary) => {
-      if (!controller.signal.aborted) {
-        setSessionSummary(summary);
-      }
-    });
-
-    return () => controller.abort();
-  }, [isGameOver, missionSuccess, infractions, stats.distance, personality]);
-
-  const handleGameEvent = useCallback(
-    async (event: GameEvent, context: string) => {
-      let type: InstructorMessage['type'] = 'info';
-      if (event === GameEvent.CRASH || event === GameEvent.PEDESTRIAN_HIT) type = 'error';
-      if (event === GameEvent.SPEEDING || event === GameEvent.STOP_SIGN_IGNORED) type = 'warning';
-      if (event === GameEvent.GOOD_STOP) type = 'success';
-
-      handleInfraction(event);
-
-      if (event === GameEvent.SIGN_COLLISION) {
-        setForcedQuizType(context);
-        setGameState(GameState.QUIZ);
-        setMessages((prev) => [
-          ...prev.slice(-4),
-          {
-            id: generateSafeId('msg'),
-            text: 'Collision avec un panneau. Répondez à la question pour valider la règle.',
-            type: 'error',
-          },
-        ]);
-        return;
-      }
-
-      feedbackAbortRef.current?.abort();
-      const controller = new AbortController();
-      feedbackAbortRef.current = controller;
-
-      setLoadingAI(true);
-      const feedback = await getInstructorFeedback(event, context, personality, controller.signal);
-      if (controller.signal.aborted) return;
-      setLoadingAI(false);
-
-      if (feedback) {
-        speak(feedback, personality);
-        setMessages((prev) => [
-          ...prev.slice(-4),
-          {
-            id: generateSafeId('msg'),
-            text: feedback,
-            type,
-          },
-        ]);
-      }
-    },
-    [personality, speak, handleInfraction]
-  );
-
-  const startGame = () => {
-    if (startMissionTimeoutRef.current !== null) {
-      window.clearTimeout(startMissionTimeoutRef.current);
-    }
-    resetGame();
-    setSessionSummary(null);
-    setSessionKey((k) => k + 1);
-    sessionStartRef.current = Date.now();
-    setSelectedGear('P');
-    setStats(INITIAL_STATS);
-    setForcedQuizType(null);
-    setGameState(GameState.PLAYING);
-    setMessages([
-      {
-        id: generateSafeId('start'),
-        text: "Moteur démarré. Passez en 'D' (touche 4 ou clic sur D), puis accélérez avec la flèche haut. Clignotants : Q/E.",
-        type: 'info',
-      },
-    ]);
-    speak("C'est parti. Passez en Drive et démarrez en douceur.", personality);
-
-    startMissionTimeoutRef.current = window.setTimeout(() => {
-      startMissionTimeoutRef.current = null;
-      startNextMission();
-    }, 1200);
-  };
-
-  const togglePause = useCallback(() => {
-    setGameState((prev) => {
-      if (prev === GameState.PLAYING) return GameState.PAUSED;
-      if (prev === GameState.PAUSED) return GameState.PLAYING;
-      return prev;
-    });
-  }, []);
-
-  const openQuizMenu = () => {
-    setShowQuizMenu(true);
-  };
+  const { progress, getOverallSuccessRate } = useProgress();
 
   const startQuiz = (mode: QuizMode, category?: string) => {
     setQuizMode(mode);
     setQuizCategory(category ?? null);
-    setForcedQuizType(null);
     setShowQuizMenu(false);
     setGameState(GameState.QUIZ);
   };
 
   const backToMenu = () => {
-    if (startMissionTimeoutRef.current !== null) {
-      window.clearTimeout(startMissionTimeoutRef.current);
-      startMissionTimeoutRef.current = null;
-    }
-    feedbackAbortRef.current?.abort();
-    cancelTTS();
     setGameState(GameState.MENU);
-    setForcedQuizType(null);
     setShowQuizMenu(false);
-    setSessionSummary(null);
-    resetGame();
   };
 
   const backToQuizMenu = () => {
     setShowQuizMenu(true);
     setGameState(GameState.MENU);
-    setForcedQuizType(null);
   };
 
-  const handleStatsUpdate = useCallback(
-    (newStats: CarStats, deltaTimeMs: number) => {
-      setStats(newStats);
-      updateMission(deltaTimeMs, newStats.speed);
-    },
-    [updateMission]
-  );
-
-  const isInDrivingSession = gameState === GameState.PLAYING || gameState === GameState.PAUSED;
+  const jConfig = JURISDICTIONS[jurisdiction];
+  const overallRate = getOverallSuccessRate();
+  const recentExams = progress.examHistory.filter((e) => e.jurisdiction === jurisdiction).slice(0, 3);
+  const recentPasses = recentExams.filter((e) => e.passed).length;
 
   return (
     <div className="w-full h-screen bg-canvas-bg flex flex-col overflow-hidden relative font-sans">
@@ -224,7 +60,7 @@ const App: React.FC = () => {
         {showPrivacy && gameState === GameState.MENU && (
           <PrivacyView
             onBack={() => setShowPrivacy(false)}
-            onDataErased={() => setSessionKey((k) => k + 1)}
+            onDataErased={() => setRefreshTick((t) => t + 1)}
           />
         )}
 
@@ -238,38 +74,30 @@ const App: React.FC = () => {
           />
         )}
 
-        {/* Main Menu */}
+        {/* Main Product Shell (Top Bar + Asymmetric 2-Column Workspace) */}
         {gameState === GameState.MENU && !showQuizMenu && !showPrivacy && (
-          <div className="absolute inset-0 z-50 bg-canvas-bg flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto safe-padding">
-            <div className="w-full max-w-2xl flex flex-col items-center text-center space-y-6 sm:space-y-7">
-              {/* Brand Mark */}
-              <div className="space-y-3">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-xl bg-surface border border-border-subtle flex items-center justify-center text-accent">
-                  <Car size={26} strokeWidth={2} aria-hidden="true" />
+          <div className="absolute inset-0 z-50 bg-canvas-bg flex flex-col overflow-y-auto safe-padding">
+            <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-border-subtle">
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-accent text-white flex items-center justify-center shrink-0">
+                    <Car size={19} strokeWidth={2.2} aria-hidden="true" />
+                  </div>
+                  <div className="leading-tight">
+                    <span className="font-bold text-sm sm:text-base text-text-primary block">
+                      Auto-École Virtuelle
+                    </span>
+                    <span className="text-[11px] font-mono text-text-muted hidden sm:block">
+                      {jConfig.authority}
+                    </span>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs font-mono uppercase tracking-[0.2em] text-accent mb-1.5">
-                    {JURISDICTIONS[jurisdiction].authority}
-                  </p>
-                  <h1 className="text-3xl sm:text-5xl font-extrabold text-text-primary tracking-tight">
-                    Auto-École Virtuelle
-                  </h1>
-                </div>
-                <p className="text-sm sm:text-base text-text-secondary max-w-lg mx-auto leading-relaxed">
-                  Préparez votre examen théorique ({JURISDICTIONS[jurisdiction].shortName}) et
-                  entraînez-vous à la conduite avec un moniteur vocal adaptatif.
-                </p>
-              </div>
 
-              {/* Province / Jurisdiction Switcher */}
-              <div className="w-full max-w-lg space-y-2">
-                <span className="text-xs font-medium text-text-muted uppercase tracking-wider">
-                  Normes d&apos;examen
-                </span>
+                {/* Segmented Jurisdiction Switcher */}
                 <div
                   role="radiogroup"
-                  aria-label="Choisir la juridiction"
-                  className="grid grid-cols-3 gap-2"
+                  aria-label="Sélectionner la juridiction"
+                  className="flex items-center bg-surface-elevated p-1 rounded-lg border border-border-subtle"
                 >
                   {JURISDICTION_LIST.map((j) => {
                     const active = j.id === jurisdiction;
@@ -280,91 +108,178 @@ const App: React.FC = () => {
                         role="radio"
                         aria-checked={active}
                         onClick={() => setJurisdiction(j.id)}
-                        className={`min-h-[48px] px-2.5 py-2 rounded-xl border text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           active
-                            ? 'bg-surface-elevated border-accent text-text-primary font-bold'
-                            : 'bg-surface border-border-subtle text-text-secondary hover:bg-surface-elevated font-medium'
+                            ? 'bg-surface text-text-primary shadow-xs'
+                            : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
-                        <div className="text-xs sm:text-sm">{j.shortName}</div>
+                        {j.shortName}
                       </button>
                     );
                   })}
                 </div>
-              </div>
 
-              {/* Personality Selector */}
-              <div className="w-full flex flex-col items-center space-y-2.5">
-                <span className="text-xs font-medium text-text-muted uppercase tracking-wider">
-                  Profil du moniteur
-                </span>
-                <PersonalitySelector current={personality} onSelect={setPersonality} />
-              </div>
-
-              {/* Primary & Secondary Actions */}
-              <div className="flex flex-col sm:flex-row gap-3 w-full max-w-lg">
                 <button
                   type="button"
-                  onClick={startGame}
-                  className="flex-1 px-6 py-3.5 bg-accent hover:bg-accent-hover text-canvas-bg font-bold rounded-xl transition-colors flex items-center justify-center gap-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-bg"
+                  onClick={() => setShowPrivacy(true)}
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <Play size={18} fill="currentColor" aria-hidden="true" />
-                  <span>Démarrer la conduite</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={openQuizMenu}
-                  className="flex-1 px-6 py-3.5 bg-surface hover:bg-surface-elevated text-text-primary font-semibold rounded-xl transition-colors flex items-center justify-center gap-2.5 text-sm border border-border-subtle hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <BookOpen size={18} aria-hidden="true" />
-                  <span>Réviser le code</span>
+                  <ShieldCheck size={15} className="text-success" aria-hidden="true" />
+                  <span className="hidden md:inline">Confidentialité</span>
                 </button>
               </div>
+            </header>
 
-              {/* Compact Controls Reference */}
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-text-muted bg-surface px-4 py-2.5 rounded-lg border border-border-subtle">
-                <span className="font-medium text-text-secondary">Contrôles</span>
-                <span>
-                  <kbd className="font-mono bg-surface-elevated px-1.5 py-0.5 rounded border border-border-subtle text-text-primary">
-                    ↑ ↓ ← →
-                  </kbd>{' '}
-                  Conduite
-                </span>
-                <span>
-                  <kbd className="font-mono bg-surface-elevated px-1.5 py-0.5 rounded border border-border-subtle text-text-primary">
-                    1-4
-                  </kbd>{' '}
-                  Boîte P/R/N/D
-                </span>
-                <span>
-                  <kbd className="font-mono bg-surface-elevated px-1.5 py-0.5 rounded border border-border-subtle text-text-primary">
-                    Q / E
-                  </kbd>{' '}
-                  Clignotants
-                </span>
-                <span>
-                  <kbd className="font-mono bg-surface-elevated px-1.5 py-0.5 rounded border border-border-subtle text-text-primary">
-                    H
-                  </kbd>{' '}
-                  Klaxon
-                </span>
-                <span>
-                  <kbd className="font-mono bg-surface-elevated px-1.5 py-0.5 rounded border border-border-subtle text-text-primary">
-                    Échap
-                  </kbd>{' '}
-                  Pause
-                </span>
+            <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              {/* Left Column */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-border-subtle text-xs font-medium text-text-secondary">
+                  <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
+                  <span>Conforme aux normes {jConfig.name}</span>
+                </div>
+
+                <div className="space-y-3">
+                  <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-text-primary tracking-tight leading-[1.12]">
+                    Préparez votre examen officiel dans les conditions réelles.
+                  </h1>
+                  <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-xl">
+                    {jConfig.subtitle}. Entraînez-vous sur notre borne d&apos;examen officielle et
+                    prenez les bonnes décisions au volant grâce à notre{' '}
+                    <strong className="text-text-primary">simulateur 3D autonome guidé</strong>.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setGameState(GameState.PLAYING)}
+                    className="min-h-[50px] px-6 py-3 bg-accent hover:bg-accent-hover text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2.5 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                  >
+                    <Play size={17} fill="currentColor" aria-hidden="true" />
+                    <span>Simulateur 3D Guidé</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => startQuiz('examen')}
+                    className="min-h-[50px] px-5 py-3 bg-surface hover:bg-surface-elevated text-text-primary font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <GraduationCap size={18} aria-hidden="true" />
+                    <span>Examen officiel (Borne)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowQuizMenu(true)}
+                    className="min-h-[50px] px-5 py-3 bg-surface hover:bg-surface-elevated text-text-primary font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm border border-border-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <BookOpen size={17} aria-hidden="true" />
+                    <span>Quiz &amp; thèmes</span>
+                  </button>
+                </div>
+
+                <div className="pt-4 border-t border-border-subtle space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                      Profil du moniteur vocal IA
+                    </span>
+                    <span className="text-[11px] text-text-muted">
+                      Actif en conduite 3D &amp; révision
+                    </span>
+                  </div>
+                  <PersonalitySelector current={personality} onSelect={setPersonality} />
+                </div>
               </div>
 
-              {/* Privacy & Loi 25 Footer Link */}
-              <button
-                type="button"
-                onClick={() => setShowPrivacy(true)}
-                className="inline-flex items-center gap-2 min-h-[44px] px-3 py-1.5 text-xs text-text-muted hover:text-text-primary transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <ShieldCheck size={14} className="text-accent" aria-hidden="true" />
-                <span>Confidentialité, Loi 25 &amp; gestion de vos données</span>
-              </button>
+              {/* Right Column: Readiness Dashboard */}
+              <div className="lg:col-span-5 space-y-4">
+                <section className="bg-surface border border-border-subtle rounded-2xl p-6 shadow-xs space-y-5">
+                  <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-subtle">
+                    <div>
+                      <p className="text-xs font-mono uppercase tracking-wider text-accent font-semibold">
+                        {jConfig.examTitle}
+                      </p>
+                      <h2 className="text-lg font-bold text-text-primary mt-0.5">
+                        Tableau de préparation
+                      </h2>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-mono tabular-nums font-extrabold text-text-primary leading-none">
+                        {overallRate}%
+                      </div>
+                      <div className="text-[11px] text-text-muted mt-1">Taux global</div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="bg-canvas-bg rounded-xl p-3 border border-border-subtle">
+                      <div className="text-lg font-mono tabular-nums font-bold text-text-primary">
+                        {progress.totalQuestionsAnswered}
+                      </div>
+                      <div className="text-[11px] text-text-muted">Questions</div>
+                    </div>
+                    <div className="bg-canvas-bg rounded-xl p-3 border border-border-subtle">
+                      <div className="text-lg font-mono tabular-nums font-bold text-success">
+                        {recentPasses}/{Math.max(recentExams.length, 3)}
+                      </div>
+                      <div className="text-[11px] text-text-muted">Examens OK</div>
+                    </div>
+                    <div className="bg-canvas-bg rounded-xl p-3 border border-border-subtle">
+                      <div className="text-lg font-mono tabular-nums font-bold text-warning">
+                        {progress.weakQuestions.length}
+                      </div>
+                      <div className="text-[11px] text-text-muted">À réviser</div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                      Blocs évalués le jour J
+                    </div>
+                    {jConfig.sections.map((sec) => (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() => startQuiz('thematique', sec.id)}
+                        className="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl bg-canvas-bg hover:bg-surface-elevated border border-border-subtle text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <CheckCircle2
+                            size={16}
+                            className="text-accent shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="text-xs sm:text-sm font-semibold text-text-primary truncate">
+                            {sec.label}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11px] font-mono tabular-nums font-semibold text-text-secondary bg-surface px-2 py-0.5 rounded border border-border-subtle">
+                            ≥ {sec.passThresholdPct}%
+                          </span>
+                          <ArrowRight size={14} className="text-text-muted" aria-hidden="true" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  {progress.weakQuestions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => startQuiz('revisions')}
+                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-warning/10 hover:bg-warning/15 border border-warning/30 text-warning text-xs font-semibold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning"
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                      <span>
+                        Retravailler mes {progress.weakQuestions.length} question
+                        {progress.weakQuestions.length > 1 ? 's' : ''} ratée
+                        {progress.weakQuestions.length > 1 ? 's' : ''}
+                      </span>
+                    </button>
+                  )}
+                </section>
+              </div>
             </div>
           </div>
         )}
@@ -375,52 +290,29 @@ const App: React.FC = () => {
             jurisdiction={jurisdiction}
             onBackToMenu={backToMenu}
             onBackToQuizMenu={backToQuizMenu}
-            forcedQuestionType={forcedQuizType}
-            mode={forcedQuizType ? 'libre' : quizMode}
+            mode={quizMode}
             category={quizCategory}
             personality={personality}
           />
         )}
 
-        {/* Driving Session HUD & Instructor Feed */}
-        {isInDrivingSession && (
-          <>
-            <InstructorChat messages={messages} isLoading={loadingAI} />
-            <GameHUD
+        {/* 3D Guided Autonomous Driving Simulator (Lazy-Loaded) */}
+        {gameState === GameState.PLAYING && (
+          <Suspense
+            fallback={
+              <div className="absolute inset-0 bg-cockpit-bg flex items-center justify-center text-cockpit-text text-sm font-mono">
+                Initialisation du moteur 3D...
+              </div>
+            }
+          >
+            <GuidedSimulator3D
               jurisdiction={jurisdiction}
-              points={points}
-              currentMission={currentMission}
-              weather={stats.weather}
-              isPaused={gameState === GameState.PAUSED}
-              isMuted={isMuted}
-              isGameOver={isGameOver}
-              missionSuccess={missionSuccess}
-              sessionSummary={sessionSummary}
-              onTogglePause={togglePause}
-              onToggleMute={() => setIsMuted((m) => !m)}
-              onRestart={backToMenu}
+              personality={personality}
+              onExit={backToMenu}
             />
-          </>
+          </Suspense>
         )}
-
-        {/* Driving Simulation Canvas */}
-        <GameCanvas
-          gameState={isInDrivingSession ? gameState : GameState.MENU}
-          jurisdiction={jurisdiction}
-          sessionKey={sessionKey}
-          selectedGear={selectedGear}
-          isMuted={isMuted}
-          onGearChange={setSelectedGear}
-          onStatsUpdate={handleStatsUpdate}
-          onEvent={handleGameEvent}
-          onTogglePause={togglePause}
-        />
       </main>
-
-      {/* Bottom Vehicle Dashboard */}
-      {isInDrivingSession && (
-        <Dashboard stats={stats} onGearSelect={setSelectedGear} />
-      )}
     </div>
   );
 };

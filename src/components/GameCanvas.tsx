@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect, useCallback, useState } from 'react';
 import {
   GameState,
   CarStats,
@@ -28,6 +28,9 @@ import {
   drawScenery,
   drawPedestrian,
   drawCrossing,
+  drawStopPavementLine,
+  drawSchoolBus,
+  drawEmergencyVehicle,
 } from '../utils/drawingUtils';
 import { drawWeather, initWeather } from '../utils/weatherUtils';
 
@@ -84,6 +87,8 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const weatherCondition = useRef<WeatherCondition>('sunny');
   const weatherTimerMs = useRef(0);
   const hornTimer = useRef(0);
+  const [liveBanner, setLiveBanner] = useState<string | null>(null);
+  const lastBannerRef = useRef<string | null>(null);
 
   const { initAudio, suspendAudio, playHorn, updateAudio } = useAudioEngine(
     weatherCondition,
@@ -95,8 +100,10 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     roadSigns,
     pedestrians,
     crossings,
+    hazards,
     currentSpeedLimit,
     resetTraffic,
+    spawnRoadHazard,
     spawnTraffic,
     spawnOncomingTraffic,
     spawnTrafficLight,
@@ -253,6 +260,13 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
           keysPressed.current.has('Space') ||
           touchPressed.current.brake;
 
+        const brakeGrip =
+          weatherCondition.current === 'snowy'
+            ? 0.55
+            : weatherCondition.current === 'rainy'
+              ? 0.8
+              : 1.0;
+
         if (accelerating && fuel.current > 0) {
           if (gear.current === 'D') {
             speed.current = Math.min(speed.current + ACCELERATION * dtSec, MAX_SPEED);
@@ -260,8 +274,10 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
             speed.current = Math.max(speed.current - ACCELERATION * dtSec, -MAX_SPEED / 3);
           }
         } else if (braking) {
-          if (speed.current > 0) speed.current = Math.max(speed.current - BRAKING * dtSec, 0);
-          else if (speed.current < 0) speed.current = Math.min(speed.current + BRAKING * dtSec, 0);
+          if (speed.current > 0)
+            speed.current = Math.max(speed.current - BRAKING * brakeGrip * dtSec, 0);
+          else if (speed.current < 0)
+            speed.current = Math.min(speed.current + BRAKING * brakeGrip * dtSec, 0);
         } else {
           if (speed.current > 0) speed.current = Math.max(speed.current - FRICTION * dtSec, 0);
           else if (speed.current < 0) speed.current = Math.min(speed.current + FRICTION * dtSec, 0);
@@ -311,23 +327,25 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
           eventCooldownMs.current -= deltaTimeMs;
         }
 
-        // 2. Weather cycle (every 25s)
+        // 2. Weather cycle (every 24s, includes Québec/Ontario winter snow)
         weatherTimerMs.current += deltaTimeMs;
-        if (weatherTimerMs.current > 25000) {
+        if (weatherTimerMs.current > 24000) {
           weatherTimerMs.current = 0;
           const r = Math.random();
-          if (r < 0.28) weatherCondition.current = 'rainy';
-          else if (r < 0.55) weatherCondition.current = 'foggy';
+          if (r < 0.28) weatherCondition.current = 'snowy';
+          else if (r < 0.52) weatherCondition.current = 'rainy';
+          else if (r < 0.7) weatherCondition.current = 'foggy';
           else weatherCondition.current = 'sunny';
         }
 
-        // 3. Traffic & scenery
+        // 3. Traffic, real-world hazards & scenery
+        spawnRoadHazard(deltaTimeMs);
         spawnTraffic(weatherCondition.current, deltaTimeMs);
         spawnOncomingTraffic(weatherCondition.current, deltaTimeMs);
         spawnTrafficLight();
         spawnRoadSign();
 
-        const { collided } = updateTrafficLogic(
+        const { collided, activeBanner } = updateTrafficLogic(
           deltaTimeMs,
           speed.current,
           carPos.current.x,
@@ -335,6 +353,16 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
         );
         if (collided) {
           speed.current *= 0.35;
+        }
+
+        const bannerText =
+          activeBanner ??
+          (weatherCondition.current === 'snowy'
+            ? 'CHAUSSÉE ENNEIGÉE — DISTANCE DE FREINAGE ALLONGÉE'
+            : null);
+        if (bannerText !== lastBannerRef.current) {
+          lastBannerRef.current = bannerText;
+          setLiveBanner(bannerText);
         }
 
         updateScenery(deltaTimeMs, speed.current);
@@ -372,34 +400,64 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.save();
           ctx.translate(viewW / 2, 0);
 
-          // Procedural countryside shoulder
-          ctx.fillStyle = '#1E3A2F';
+          // Procedural roadside terrain
+          ctx.fillStyle = '#1C2E26';
           ctx.fillRect(-viewW / 2, 0, viewW, viewH);
 
-          // Gravel shoulder strips
-          ctx.fillStyle = '#2B313C';
-          ctx.fillRect(-ROAD_WIDTH / 2 - 14, 0, ROAD_WIDTH + 28, viewH);
+          // Concrete curb & gravel shoulder
+          ctx.fillStyle = '#3B4252';
+          ctx.fillRect(-ROAD_WIDTH / 2 - 22, 0, ROAD_WIDTH + 44, viewH);
+          ctx.fillStyle = '#4C566A';
+          ctx.fillRect(-ROAD_WIDTH / 2 - 6, 0, ROAD_WIDTH + 12, viewH);
 
-          // Asphalt road surface
-          ctx.fillStyle = '#262B34';
+          // Asphalt road surface with subtle depth gradient
+          const asphaltGrad = ctx.createLinearGradient(-ROAD_WIDTH / 2, 0, ROAD_WIDTH / 2, 0);
+          asphaltGrad.addColorStop(0, '#222731');
+          asphaltGrad.addColorStop(0.5, '#2A303D');
+          asphaltGrad.addColorStop(1, '#222731');
+          ctx.fillStyle = asphaltGrad;
           ctx.fillRect(-ROAD_WIDTH / 2, 0, ROAD_WIDTH, viewH);
 
-          // Dashed lane separators
-          ctx.strokeStyle = 'rgba(241, 243, 245, 0.78)';
-          ctx.lineWidth = 3.5;
-          ctx.setLineDash([36, 44]);
-          ctx.lineDashOffset = -roadOffset.current;
+          const isNorthAmerica = jurisdiction === 'qc' || jurisdiction === 'on';
 
-          ctx.beginPath();
-          ctx.moveTo(-ROAD_WIDTH / 6, -80);
-          ctx.lineTo(-ROAD_WIDTH / 6, viewH + 80);
-          ctx.moveTo(ROAD_WIDTH / 6, -80);
-          ctx.lineTo(ROAD_WIDTH / 6, viewH + 80);
-          ctx.stroke();
+          if (isNorthAmerica) {
+            // Double yellow solid centerline separating oncoming left lane (MTQ / MTO standard)
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#FACC15';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-ROAD_WIDTH / 6 - 3, 0);
+            ctx.lineTo(-ROAD_WIDTH / 6 - 3, viewH);
+            ctx.moveTo(-ROAD_WIDTH / 6 + 3, 0);
+            ctx.lineTo(-ROAD_WIDTH / 6 + 3, viewH);
+            ctx.stroke();
 
-          // Solid road edges
+            // White dashed separator between same-direction lanes
+            ctx.strokeStyle = 'rgba(241, 245, 249, 0.85)';
+            ctx.lineWidth = 3.5;
+            ctx.setLineDash([36, 44]);
+            ctx.lineDashOffset = -roadOffset.current;
+            ctx.beginPath();
+            ctx.moveTo(ROAD_WIDTH / 6, -80);
+            ctx.lineTo(ROAD_WIDTH / 6, viewH + 80);
+            ctx.stroke();
+          } else {
+            // European white dashed lane separators
+            ctx.strokeStyle = 'rgba(241, 245, 249, 0.8)';
+            ctx.lineWidth = 3.5;
+            ctx.setLineDash([36, 44]);
+            ctx.lineDashOffset = -roadOffset.current;
+            ctx.beginPath();
+            ctx.moveTo(-ROAD_WIDTH / 6, -80);
+            ctx.lineTo(-ROAD_WIDTH / 6, viewH + 80);
+            ctx.moveTo(ROAD_WIDTH / 6, -80);
+            ctx.lineTo(ROAD_WIDTH / 6, viewH + 80);
+            ctx.stroke();
+          }
+
+          // Solid road edge lines
           ctx.setLineDash([]);
-          ctx.strokeStyle = 'rgba(241, 243, 245, 0.9)';
+          ctx.strokeStyle = 'rgba(241, 245, 249, 0.9)';
           ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.moveTo(-ROAD_WIDTH / 2 + 4, 0);
@@ -418,6 +476,9 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
           });
 
           roadSigns.current.forEach((sign) => {
+            if (sign.type === 'stop') {
+              drawStopPavementLine(ctx, sign.y, jurisdiction);
+            }
             drawRoadSign(
               ctx,
               ROAD_WIDTH / 2 + 28,
@@ -426,6 +487,15 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
               weatherCondition.current,
               jurisdiction
             );
+          });
+
+          // Real-World Hazards (School Bus & Emergency Corridor)
+          hazards.current.forEach((hazard) => {
+            if (hazard.kind === 'school_bus') {
+              drawSchoolBus(ctx, hazard.x, hazard.y, hazard.active, jurisdiction);
+            } else {
+              drawEmergencyVehicle(ctx, hazard.x, hazard.y);
+            }
           });
 
           traffic.current.forEach((car) => {
@@ -492,6 +562,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     initAudio,
     onEvent,
     onStatsUpdate,
+    spawnRoadHazard,
     spawnOncomingTraffic,
     spawnRoadSign,
     spawnTraffic,
@@ -522,6 +593,15 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
         aria-label="Simulateur de conduite sur route"
         className="w-full h-full block"
       />
+      {gameState === GameState.PLAYING && liveBanner && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="absolute top-16 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-lg bg-danger/90 text-white text-xs font-mono font-bold tracking-wide shadow-md pointer-events-none text-center max-w-[90%]"
+        >
+          {liveBanner}
+        </div>
+      )}
       {gameState === GameState.PLAYING && (
         <TouchControls
           onControlChange={handleTouchControl}
