@@ -62,8 +62,8 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
   const isExamReady = recentPasses >= 2;
 
   return (
-    <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
-      <div className="min-h-full max-w-5xl mx-auto p-4 sm:p-6 md:p-10">
+    <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
+      <div className="min-h-full max-w-5xl mx-auto p-4 sm:p-6 md:p-10 pb-12">
         <button
           type="button"
           onClick={onBack}

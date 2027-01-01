@@ -156,8 +156,8 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
   // 1. Route Selector Screen
   if (!selectedRoute) {
     return (
-      <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
-        <div className="min-h-full max-w-5xl mx-auto p-4 sm:p-6 md:p-10">
+      <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
+        <div className="min-h-full max-w-5xl mx-auto p-4 sm:p-6 md:p-10 pb-12">
           <button
             type="button"
             onClick={() => {
@@ -261,8 +261,8 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
     }, {});
 
     return (
-      <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
-        <div className="min-h-full max-w-2xl mx-auto p-4 sm:p-6 md:p-10 flex items-center">
+      <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
+        <div className="min-h-full max-w-2xl mx-auto p-4 sm:p-6 md:p-10 pb-12 flex items-start sm:items-center">
           <div className="bg-surface border border-border-subtle rounded-2xl p-6 sm:p-8 shadow-sm w-full space-y-6">
             <div className="text-center">
               <Award
@@ -346,8 +346,8 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
   return (
     <div className="absolute inset-0 z-50 bg-cockpit-bg flex flex-col overflow-hidden text-cockpit-text">
       {/* Top Cockpit Telemetry Bar */}
-      <header className="h-14 bg-cockpit-surface/95 border-b border-cockpit-border px-4 flex items-center justify-between gap-3 shrink-0 z-20">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="min-h-[56px] safe-top bg-cockpit-surface/95 border-b border-cockpit-border px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => {
@@ -355,19 +355,19 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
               setSelectedRoute(null);
             }}
             aria-label="Quitter le trajet 3D"
-            className="p-2 rounded-lg bg-cockpit-bg hover:bg-cockpit-elevated border border-cockpit-border text-cockpit-text transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-cockpit-bg hover:bg-cockpit-elevated border border-cockpit-border text-cockpit-text transition-colors shrink-0"
           >
             <ArrowLeft size={16} aria-hidden="true" />
           </button>
           <div className="min-w-0">
-            <div className="text-xs font-bold text-cockpit-text truncate">{selectedRoute.title}</div>
-            <div className="text-[11px] font-mono text-cockpit-muted">
-              Situation {waypointIndex + 1} / {selectedRoute.waypoints.length} · {waypoint.skill}
+            <div className="text-xs sm:text-sm font-bold text-cockpit-text truncate">{selectedRoute.title}</div>
+            <div className="text-[11px] font-mono text-cockpit-muted truncate">
+              Situation {waypointIndex + 1}/{selectedRoute.waypoints.length} · {waypoint.skill}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cockpit-bg border border-cockpit-border text-xs font-mono tabular-nums">
             <Shield size={14} className="text-blue-400" aria-hidden="true" />
             <span>
@@ -379,9 +379,9 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
             type="button"
             onClick={() => setIsMuted((m) => !m)}
             aria-label={isMuted ? 'Activer la voix du moniteur' : 'Couper la voix'}
-            className="p-2 rounded-lg bg-cockpit-bg hover:bg-cockpit-elevated border border-cockpit-border text-cockpit-text"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-cockpit-bg hover:bg-cockpit-elevated border border-cockpit-border text-cockpit-text"
           >
-            {isMuted ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+            {isMuted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
           </button>
         </div>
       </header>
@@ -430,38 +430,42 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
 
         {/* Live Rear-View Mirror HUD (Top-Center) */}
         <div
-          className={`absolute top-3 left-1/2 -translate-x-1/2 z-10 px-4 py-2 rounded-xl border-2 backdrop-blur-md flex items-center gap-2.5 shadow-lg max-w-[92%] ${
+          className={`absolute top-2.5 sm:top-3 left-1/2 -translate-x-1/2 z-10 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border-2 backdrop-blur-md flex items-center gap-2 sm:gap-2.5 shadow-lg w-[calc(100%-1.5rem)] sm:w-auto max-w-md ${
             waypoint.mirrorAlert
               ? 'bg-danger/90 border-red-300 text-white'
               : 'bg-cockpit-surface/90 border-cockpit-border text-cockpit-text'
           }`}
         >
           <Eye size={15} className="shrink-0" aria-hidden="true" />
-          <div className="text-xs leading-tight">
-            <span className="font-mono uppercase text-[10px] opacity-80 block">
+          <div className="text-[11px] sm:text-xs leading-tight min-w-0">
+            <span className="font-mono uppercase text-[9px] sm:text-[10px] opacity-80 block">
               Rétroviseur central / latéral
             </span>
-            <span className="font-semibold">{waypoint.mirrorStatus}</span>
+            <span className="font-semibold block truncate">{waypoint.mirrorStatus}</span>
           </div>
         </div>
 
         {/* Approach Banner during Autonomous Cruising */}
         {phase === 'cruising' && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-cockpit-surface/95 backdrop-blur-md border border-cockpit-border rounded-xl px-4 py-2.5 flex items-center gap-3 shadow-lg">
-            <Compass size={16} className="text-blue-400 shrink-0" aria-hidden="true" />
-            <div className="text-xs">
-              <span className="text-cockpit-muted">Conduite autonome · </span>
-              <strong className="text-cockpit-text">{waypoint.title}</strong>
-              <span className="font-mono tabular-nums text-blue-400 ml-2">
-                dans {distanceMeters} m
-              </span>
+          <div className="absolute bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-10 bg-cockpit-surface/95 backdrop-blur-md border border-cockpit-border rounded-xl px-3.5 sm:px-4 py-2.5 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 shadow-lg sm:max-w-lg">
+            <div className="flex items-center gap-2 min-w-0">
+              <Compass size={16} className="text-blue-400 shrink-0" aria-hidden="true" />
+              <div className="text-xs min-w-0">
+                <span className="text-cockpit-muted hidden sm:inline">Conduite autonome · </span>
+                <strong className="text-cockpit-text truncate block sm:inline">
+                  {waypoint.title}
+                </strong>
+                <span className="font-mono tabular-nums text-blue-400 sm:ml-2 block sm:inline">
+                  dans {distanceMeters} m
+                </span>
+              </div>
             </div>
             <button
               type="button"
               onClick={handleReachDecision}
-              className="px-2.5 py-1 rounded-md bg-cockpit-elevated hover:bg-accent text-[11px] font-semibold text-cockpit-text hover:text-white transition-colors flex items-center gap-1"
+              className="min-h-[38px] px-3 py-1.5 rounded-lg bg-cockpit-elevated hover:bg-accent text-xs font-semibold text-cockpit-text hover:text-white transition-colors flex items-center gap-1 shrink-0"
             >
-              <FastForward size={12} aria-hidden="true" />
+              <FastForward size={13} aria-hidden="true" />
               Analyser
             </button>
           </div>
@@ -469,25 +473,30 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
 
         {/* Maneuver Executing Pill */}
         {phase === 'maneuver' && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-emerald-600/95 text-white rounded-xl px-4 py-2 text-xs font-semibold shadow-lg">
+          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 bg-emerald-600/95 text-white rounded-xl px-4 py-2 text-xs font-semibold shadow-lg whitespace-nowrap max-w-[92%] truncate">
             Exécution de la manœuvre sécuritaire en cours...
           </div>
         )}
 
-        {/* Interactive Decision Overlay (Light High-Legibility Card docked on right/bottom) */}
+        {/* Interactive Decision Overlay (Mobile Bottom Sheet / Desktop Right Dock) */}
         {phase === 'decision' && (
-          <div className="absolute inset-x-3 bottom-3 md:inset-x-auto md:right-4 md:top-20 md:bottom-4 md:w-[440px] z-20 bg-surface text-text-primary rounded-2xl border border-border-subtle shadow-2xl overflow-y-auto flex flex-col">
-            <div className="p-4 sm:p-5 space-y-4">
+          <div className="animate-sheet-up absolute inset-x-0 bottom-0 max-h-[66dvh] md:max-h-none md:inset-x-auto md:right-4 md:top-20 md:bottom-4 md:w-[440px] z-20 bg-surface text-text-primary rounded-t-2xl md:rounded-2xl border-t md:border border-border-subtle shadow-2xl overflow-y-auto smooth-scroll flex flex-col">
+            {/* Mobile Bottom Sheet Grabber Handle */}
+            <div className="md:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+              <span className="w-10 h-1 rounded-full bg-border-strong" aria-hidden="true" />
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-3.5 sm:space-y-4">
               {/* Header + Official Sign */}
-              <div className="flex items-start gap-4 pb-3 border-b border-border-subtle">
-                <div className="p-2 bg-canvas-bg rounded-xl border border-border-subtle shrink-0 scale-75 origin-top-left -mr-8 -mb-8">
+              <div className="flex items-start gap-3 sm:gap-4 pb-3 border-b border-border-subtle">
+                <div className="w-16 sm:w-20 p-2 bg-canvas-bg rounded-xl border border-border-subtle shrink-0 flex items-center justify-center [&>div>svg]:w-full [&>div>svg]:h-auto">
                   <SignGraphic type={waypoint.signType} subPlate={waypoint.subPlate} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-accent font-bold">
+                  <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-accent font-bold">
                     Arrêt-décision · {waypoint.skill}
                   </span>
-                  <h3 className="text-base font-extrabold text-text-primary leading-snug mt-0.5">
+                  <h3 className="text-sm sm:text-base font-extrabold text-text-primary leading-snug mt-0.5">
                     {waypoint.title}
                   </h3>
                   <p className="text-xs text-text-secondary mt-1 leading-relaxed">
@@ -575,12 +584,11 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
       </div>
 
       {/* Bottom First-Person Cockpit Dashboard (Steering Wheel + Speedometer + Limit) */}
-      <footer className="h-20 bg-cockpit-surface border-t border-cockpit-border px-4 sm:px-8 flex items-center justify-between gap-4 shrink-0 z-20">
+      <footer className="min-h-[72px] sm:h-20 safe-bottom bg-cockpit-surface border-t border-cockpit-border px-3 sm:px-8 py-2 flex items-center justify-between gap-3 sm:gap-4 shrink-0 z-20">
         {/* Turning SVG Steering Wheel */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <svg
-            width="48"
-            height="48"
+            className="w-10 h-10 sm:w-12 sm:h-12 shrink-0"
             viewBox="0 0 64 64"
             aria-hidden="true"
             style={{
@@ -607,19 +615,19 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
         </div>
 
         {/* Center Digital Speedometer */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           <div className="text-center">
-            <div className="text-3xl font-mono tabular-nums font-extrabold text-cockpit-text leading-none">
+            <div className="text-2xl sm:text-3xl font-mono tabular-nums font-extrabold text-cockpit-text leading-none">
               {String(speedKmh).padStart(2, '0')}
             </div>
-            <div className="text-[10px] font-mono uppercase tracking-widest text-cockpit-muted">
+            <div className="text-[9px] sm:text-[10px] font-mono uppercase tracking-widest text-cockpit-muted">
               km/h
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center w-11 h-12 rounded-lg border-2 border-slate-900 bg-white text-slate-900">
+          <div className="flex flex-col items-center justify-center w-10 h-11 sm:w-11 sm:h-12 rounded-lg border-2 border-slate-900 bg-white text-slate-900 shrink-0">
             <span className="text-[7px] font-extrabold uppercase leading-none">MAX</span>
-            <span className="text-sm font-mono tabular-nums font-extrabold leading-tight">
+            <span className="text-xs sm:text-sm font-mono tabular-nums font-extrabold leading-tight">
               {phase === 'maneuver' && waypoint.targetSpeedAfter > 0
                 ? waypoint.targetSpeedAfter
                 : waypoint.speedLimitBefore}

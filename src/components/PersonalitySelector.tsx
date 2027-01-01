@@ -38,7 +38,7 @@ const PersonalitySelector: React.FC<PersonalitySelectorProps> = ({ current, onSe
     <div
       role="radiogroup"
       aria-label="Style pédagogique du moniteur"
-      className="grid grid-cols-3 gap-2 w-full"
+      className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full"
     >
       {OPTIONS.map((opt) => {
         const isSelected = current === opt.id;

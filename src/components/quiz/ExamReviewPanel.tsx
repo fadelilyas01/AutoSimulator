@@ -43,8 +43,8 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
   const missedEntries = entries.filter((e) => !e.isCorrect);
 
   return (
-    <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
-      <div className="min-h-full max-w-3xl mx-auto p-4 sm:p-6 md:p-10 space-y-6">
+    <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
+      <div className="min-h-full max-w-3xl mx-auto p-3.5 sm:p-6 md:p-10 pb-12 space-y-6">
         <div className="bg-surface border border-border-subtle p-6 sm:p-8 rounded-xl">
           <div className="text-center mb-6">
             <Award
@@ -128,7 +128,7 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
                 return (
                   <div
                     key={sec.id}
-                    className="flex items-center justify-between gap-3 text-xs py-1.5 border-b border-border-subtle last:border-b-0"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 text-xs py-2 border-b border-border-subtle last:border-b-0"
                   >
                     <span className="text-text-secondary font-medium">{sec.label}</span>
                     <div className="flex items-center gap-2 shrink-0">

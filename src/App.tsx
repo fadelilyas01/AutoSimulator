@@ -72,7 +72,7 @@ const App: React.FC = () => {
   const recentPasses = recentExams.filter((e) => e.passed).length;
 
   return (
-    <div className="w-full h-screen bg-canvas-bg flex flex-col overflow-hidden relative font-sans">
+    <div className="w-full h-[100dvh] bg-canvas-bg flex flex-col overflow-hidden relative font-sans">
       <main className="flex-1 relative min-h-0">
         {/* Privacy & Loi 25 View */}
         {showPrivacy && gameState === GameState.MENU && (
@@ -94,18 +94,18 @@ const App: React.FC = () => {
 
         {/* Main Product Shell (Top Bar + Asymmetric 2-Column Workspace) */}
         {gameState === GameState.MENU && !showQuizMenu && !showPrivacy && (
-          <div className="absolute inset-0 z-50 bg-canvas-bg flex flex-col overflow-y-auto safe-padding">
+          <div className="absolute inset-0 z-50 bg-canvas-bg flex flex-col overflow-y-auto smooth-scroll safe-padding">
             <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-border-subtle">
-              <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2.5">
+              <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-[60px] py-2 flex items-center justify-between gap-2 sm:gap-4">
+                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                   <div className="w-9 h-9 rounded-lg bg-accent text-white flex items-center justify-center shrink-0">
                     <Car size={19} strokeWidth={2.2} aria-hidden="true" />
                   </div>
-                  <div className="leading-tight">
-                    <span className="font-bold text-sm sm:text-base text-text-primary block">
+                  <div className="leading-tight min-w-0">
+                    <span className="font-bold text-xs sm:text-base text-text-primary block truncate">
                       Auto-École Virtuelle
                     </span>
-                    <span className="text-[11px] font-mono text-text-muted hidden sm:block">
+                    <span className="text-[11px] font-mono text-text-muted hidden md:block truncate">
                       {jConfig.authority}
                     </span>
                   </div>
@@ -115,7 +115,7 @@ const App: React.FC = () => {
                 <div
                   role="radiogroup"
                   aria-label="Sélectionner la juridiction"
-                  className="flex items-center bg-surface-elevated p-1 rounded-lg border border-border-subtle"
+                  className="flex items-center bg-surface-elevated p-0.5 sm:p-1 rounded-lg border border-border-subtle shrink-0"
                 >
                   {JURISDICTION_LIST.map((j) => {
                     const active = j.id === jurisdiction;
@@ -126,7 +126,7 @@ const App: React.FC = () => {
                         role="radio"
                         aria-checked={active}
                         onClick={() => setJurisdiction(j.id)}
-                        className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        className={`min-h-[36px] px-2 sm:px-3.5 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           active
                             ? 'bg-surface text-text-primary shadow-xs'
                             : 'text-text-secondary hover:text-text-primary'
@@ -138,42 +138,43 @@ const App: React.FC = () => {
                   })}
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => setDarkMode((d) => !d)}
                     aria-label={darkMode ? 'Passer en mode clair' : 'Passer en mode sombre'}
                     title={darkMode ? 'Mode clair' : 'Mode sombre'}
-                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {darkMode ? (
-                      <Sun size={16} aria-hidden="true" />
+                      <Sun size={17} aria-hidden="true" />
                     ) : (
-                      <Moon size={16} aria-hidden="true" />
+                      <Moon size={17} aria-hidden="true" />
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowPrivacy(true)}
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    aria-label="Confidentialité et gestion des données"
+                    className="inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
-                    <ShieldCheck size={15} className="text-success" aria-hidden="true" />
-                    <span className="hidden md:inline">Confidentialité</span>
+                    <ShieldCheck size={16} className="text-success shrink-0" aria-hidden="true" />
+                    <span className="hidden lg:inline">Confidentialité</span>
                   </button>
                 </div>
               </div>
             </header>
 
-            <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-12 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-start">
               {/* Left Column */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="lg:col-span-7 space-y-5 sm:space-y-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-border-subtle text-xs font-medium text-text-secondary">
-                  <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
+                  <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
                   <span>Conforme aux normes {jConfig.name}</span>
                 </div>
 
                 <div className="space-y-3">
-                  <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-text-primary tracking-tight leading-[1.12]">
+                  <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-text-primary tracking-tight leading-[1.14]">
                     Préparez votre examen officiel dans les conditions réelles.
                   </h1>
                   <p className="text-sm sm:text-base text-text-secondary leading-relaxed max-w-xl">
@@ -183,11 +184,11 @@ const App: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => setGameState(GameState.PLAYING)}
-                    className="min-h-[50px] px-6 py-3 bg-accent hover:bg-accent-hover text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2.5 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                    className="w-full sm:w-auto min-h-[50px] px-6 py-3 bg-accent hover:bg-accent-hover active:scale-[0.98] text-white font-semibold rounded-xl transition-all flex items-center justify-center gap-2.5 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                   >
                     <Play size={17} fill="currentColor" aria-hidden="true" />
                     <span>Simulateur 3D Guidé</span>
@@ -196,7 +197,7 @@ const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => startQuiz('examen')}
-                    className="min-h-[50px] px-5 py-3 bg-surface hover:bg-surface-elevated text-text-primary font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="w-full sm:w-auto min-h-[50px] px-5 py-3 bg-surface hover:bg-surface-elevated active:scale-[0.98] text-text-primary font-semibold rounded-xl transition-all flex items-center justify-center gap-2 text-sm border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <GraduationCap size={18} aria-hidden="true" />
                     <span>Examen officiel (Borne)</span>
@@ -205,7 +206,7 @@ const App: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowQuizMenu(true)}
-                    className="min-h-[50px] px-5 py-3 bg-surface hover:bg-surface-elevated text-text-primary font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm border border-border-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="w-full sm:w-auto min-h-[50px] px-5 py-3 bg-surface hover:bg-surface-elevated active:scale-[0.98] text-text-primary font-semibold rounded-xl transition-all flex items-center justify-center gap-2 text-sm border border-border-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <BookOpen size={17} aria-hidden="true" />
                     <span>Quiz &amp; thèmes</span>

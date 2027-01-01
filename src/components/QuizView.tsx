@@ -513,8 +513,8 @@ const QuizView: React.FC<QuizViewProps> = ({
   };
 
   return (
-    <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto safe-padding">
-      <div className="min-h-full flex items-center justify-center p-4 md:p-8">
+    <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
+      <div className="min-h-full flex items-start sm:items-center justify-center p-2.5 sm:p-5 md:p-8 pb-10">
         <div
           className={`bg-surface rounded-2xl border shadow-sm overflow-hidden ${
             isSingleQuestionMode ? 'border-danger/50' : 'border-border-subtle'
@@ -535,10 +535,10 @@ const QuizView: React.FC<QuizViewProps> = ({
             </div>
           )}
 
-          <div className="p-5 sm:p-6 md:p-8">
+          <div className="p-4 sm:p-6 md:p-8">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5 border-b border-border-subtle pb-4">
-            <div className="flex items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 sm:mb-5 border-b border-border-subtle pb-3.5 sm:pb-4">
+            <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
               {!isSingleQuestionMode && onBackToQuizMenu && (
                 <button
                   type="button"
@@ -596,10 +596,7 @@ const QuizView: React.FC<QuizViewProps> = ({
           {/* Official Exam Section Stepper Bar */}
           {isExamKioskMode && jConfig.sections.length > 1 && (
             <div
-              className="mb-5 grid gap-2"
-              style={{
-                gridTemplateColumns: `repeat(${jConfig.sections.length}, minmax(0, 1fr))`,
-              }}
+              className="mb-4 sm:mb-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"
               aria-label="Progression des sections de l'examen"
             >
               {jConfig.sections.map((sec, idx) => {
@@ -679,10 +676,10 @@ const QuizView: React.FC<QuizViewProps> = ({
             </div>
           )}
 
-          <div className="flex flex-col md:flex-row gap-6">
+          <div className="flex flex-col md:flex-row gap-4 sm:gap-6">
             {currentQuestion.signType && (
               <div className="flex-shrink-0 flex justify-center items-start">
-                <div className="p-5 bg-slate-100 rounded-xl border border-border-subtle">
+                <div className="p-3 sm:p-5 bg-slate-100 rounded-xl border border-border-subtle">
                   <SignGraphic
                     type={currentQuestion.signType}
                     subPlate={currentQuestion.subPlate}
@@ -691,15 +688,15 @@ const QuizView: React.FC<QuizViewProps> = ({
               </div>
             )}
 
-            <div className="flex-1">
-              <h3 className="text-lg sm:text-xl font-bold text-text-primary mb-5 leading-snug">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-base sm:text-xl font-bold text-text-primary mb-4 sm:mb-5 leading-snug">
                 {currentQuestion.question}
               </h3>
 
               <div className="space-y-2.5" role="radiogroup" aria-label="Choix de réponse">
                 {currentQuestion.options.map((option, idx) => {
                   let btnClass =
-                    'w-full min-h-[52px] px-4 py-3 text-left rounded-lg border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ';
+                    'w-full min-h-[52px] px-3.5 sm:px-4 py-3 text-left rounded-xl border text-sm font-medium transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ';
 
                   if (isExamKioskMode) {
                     btnClass +=
@@ -774,12 +771,12 @@ const QuizView: React.FC<QuizViewProps> = ({
 
           {/* Exam Kiosk Footer (Two-step Confirm + Defer) */}
           {isExamKioskMode && (
-            <div className="mt-6 pt-5 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-6 pt-5 border-t border-border-subtle flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={handleDeferQuestion}
                 disabled={!canDefer}
-                className="min-h-[48px] px-4 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-border-subtle rounded-lg text-text-secondary hover:text-text-primary text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="w-full sm:w-auto min-h-[48px] px-4 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-border-subtle rounded-xl text-text-secondary hover:text-text-primary text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <SkipForward size={16} aria-hidden="true" />
                 Passer et revoir plus tard
@@ -791,7 +788,7 @@ const QuizView: React.FC<QuizViewProps> = ({
                 onClick={() => {
                   if (pendingOption !== null) commitAnswer(pendingOption);
                 }}
-                className="min-h-[48px] px-6 py-2.5 bg-accent hover:bg-accent-hover text-white font-bold rounded-lg transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="w-full sm:w-auto min-h-[50px] px-6 py-2.5 bg-accent hover:bg-accent-hover active:scale-[0.98] text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {currentIndex < questionsToUse.length - 1
                   ? 'Confirmer la réponse'
@@ -829,25 +826,25 @@ const QuizView: React.FC<QuizViewProps> = ({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
                 {!aiExplanation ? (
                   <button
                     type="button"
                     onClick={handleRequestAiDetail}
                     disabled={loadingExplain}
-                    className="min-h-[48px] px-4 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-border-subtle rounded-lg text-text-secondary hover:text-text-primary text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="w-full sm:w-auto min-h-[48px] px-4 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-border-subtle rounded-xl text-text-secondary hover:text-text-primary text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <MessageSquare size={16} aria-hidden="true" />
                     {loadingExplain ? 'Analyse en cours...' : 'Précision du moniteur IA'}
                   </button>
                 ) : (
-                  <span />
+                  <span className="hidden sm:block" />
                 )}
 
                 <button
                   type="button"
                   onClick={handleNextPractice}
-                  className="min-h-[48px] px-5 py-2.5 bg-accent hover:bg-accent-hover text-white font-semibold rounded-lg transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="w-full sm:w-auto min-h-[50px] px-5 py-2.5 bg-accent hover:bg-accent-hover active:scale-[0.98] text-white font-semibold rounded-xl transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {isSingleQuestionMode
                     ? 'Retour au menu'

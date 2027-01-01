@@ -61,6 +61,21 @@ html.dark {
   }
 }
 
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .wiper-arm {
   transform-origin: bottom center;
   animation: wiper-sweep 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
@@ -71,10 +86,15 @@ html.dark {
   body,
   #root {
     height: 100%;
+    height: 100dvh;
+    width: 100%;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
     background-color: var(--color-canvas-bg);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
 
   canvas {
@@ -86,11 +106,24 @@ html.dark {
   font-variant-numeric: tabular-nums;
 }
 
+.smooth-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
 .safe-padding {
   padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @media (prefers-reduced-motion: reduce) {
