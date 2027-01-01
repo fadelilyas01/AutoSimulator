@@ -72,8 +72,8 @@ const App: React.FC = () => {
   const recentPasses = recentExams.filter((e) => e.passed).length;
 
   return (
-    <div className="w-full h-[100dvh] bg-canvas-bg flex flex-col overflow-hidden relative font-sans">
-      <main className="flex-1 relative min-h-0">
+    <div className="w-full min-h-[100dvh] bg-canvas-bg flex flex-col overflow-x-clip relative font-sans">
+      <main className="flex-1 flex flex-col min-w-0">
         {/* Privacy & Loi 25 View */}
         {showPrivacy && gameState === GameState.MENU && (
           <PrivacyView
@@ -94,28 +94,54 @@ const App: React.FC = () => {
 
         {/* Main Product Shell (Top Bar + Asymmetric 2-Column Workspace) */}
         {gameState === GameState.MENU && !showQuizMenu && !showPrivacy && (
-          <div className="absolute inset-0 z-50 bg-canvas-bg flex flex-col overflow-y-auto smooth-scroll safe-padding">
-            <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-border-subtle">
-              <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-[60px] py-2 flex items-center justify-between gap-2 sm:gap-4">
-                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-lg bg-accent text-white flex items-center justify-center shrink-0">
-                    <Car size={19} strokeWidth={2.2} aria-hidden="true" />
+          <div className="w-full min-h-[100dvh] bg-canvas-bg flex flex-col safe-bottom">
+            <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-border-subtle safe-top">
+              <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-0 sm:min-h-[64px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-accent text-white flex items-center justify-center shrink-0">
+                      <Car size={19} strokeWidth={2.2} aria-hidden="true" />
+                    </div>
+                    <div className="leading-tight min-w-0">
+                      <span className="font-bold text-sm sm:text-base text-text-primary block truncate">
+                        Auto-École Virtuelle
+                      </span>
+                      <span className="text-[11px] font-mono text-text-muted hidden md:block truncate">
+                        {jConfig.authority}
+                      </span>
+                    </div>
                   </div>
-                  <div className="leading-tight min-w-0">
-                    <span className="font-bold text-xs sm:text-base text-text-primary block truncate">
-                      Auto-École Virtuelle
-                    </span>
-                    <span className="text-[11px] font-mono text-text-muted hidden md:block truncate">
-                      {jConfig.authority}
-                    </span>
+
+                  {/* Mobile Action Icons (Row 1 right) */}
+                  <div className="flex sm:hidden items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setDarkMode((d) => !d)}
+                      aria-label={darkMode ? 'Passer en mode clair' : 'Passer en mode sombre'}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {darkMode ? (
+                        <Sun size={17} aria-hidden="true" />
+                      ) : (
+                        <Moon size={17} aria-hidden="true" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPrivacy(true)}
+                      aria-label="Confidentialité et gestion des données"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <ShieldCheck size={17} className="text-success shrink-0" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
 
-                {/* Segmented Jurisdiction Switcher */}
+                {/* Segmented Jurisdiction Switcher (Full-width Row 2 on iPhone, centered on sm+) */}
                 <div
                   role="radiogroup"
                   aria-label="Sélectionner la juridiction"
-                  className="flex items-center bg-surface-elevated p-0.5 sm:p-1 rounded-lg border border-border-subtle shrink-0"
+                  className="grid grid-cols-3 sm:flex items-center bg-surface-elevated p-1 rounded-lg border border-border-subtle w-full sm:w-auto shrink-0"
                 >
                   {JURISDICTION_LIST.map((j) => {
                     const active = j.id === jurisdiction;
@@ -126,7 +152,7 @@ const App: React.FC = () => {
                         role="radio"
                         aria-checked={active}
                         onClick={() => setJurisdiction(j.id)}
-                        className={`min-h-[36px] px-2 sm:px-3.5 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        className={`min-h-[38px] sm:min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           active
                             ? 'bg-surface text-text-primary shadow-xs'
                             : 'text-text-secondary hover:text-text-primary'
@@ -138,7 +164,8 @@ const App: React.FC = () => {
                   })}
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                {/* Desktop Action Icons */}
+                <div className="hidden sm:flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => setDarkMode((d) => !d)}
@@ -334,7 +361,7 @@ const App: React.FC = () => {
         {gameState === GameState.PLAYING && (
           <Suspense
             fallback={
-              <div className="absolute inset-0 bg-cockpit-bg flex items-center justify-center text-cockpit-text text-sm font-mono">
+              <div className="fixed inset-0 h-[100dvh] bg-cockpit-bg flex items-center justify-center text-cockpit-text text-sm font-mono">
                 Initialisation du moteur 3D...
               </div>
             }

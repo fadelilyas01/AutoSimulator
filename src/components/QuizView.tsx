@@ -454,7 +454,7 @@ const QuizView: React.FC<QuizViewProps> = ({
 
   if (questionsToUse.length === 0) {
     return (
-      <div className="absolute inset-0 bg-canvas-bg flex items-center justify-center z-50 p-4">
+      <div className="min-h-[100dvh] w-full bg-canvas-bg flex items-center justify-center p-4 safe-padding">
         <div className="w-full max-w-md p-6 rounded-xl bg-surface border border-border-subtle space-y-4">
           <div className="h-5 w-40 bg-surface-elevated rounded" />
           <div className="h-24 w-full bg-surface-elevated rounded" />
@@ -513,8 +513,8 @@ const QuizView: React.FC<QuizViewProps> = ({
   };
 
   return (
-    <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
-      <div className="min-h-full flex items-start sm:items-center justify-center p-2.5 sm:p-5 md:p-8 pb-10">
+    <div className="min-h-[100dvh] w-full bg-canvas-bg overflow-x-clip safe-padding">
+      <div className="min-h-[100dvh] flex items-start sm:items-center justify-center p-2.5 sm:p-5 md:p-8 pb-10">
         <div
           className={`bg-surface rounded-2xl border shadow-sm overflow-hidden ${
             isSingleQuestionMode ? 'border-danger/50' : 'border-border-subtle'

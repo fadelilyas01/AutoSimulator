@@ -159,8 +159,8 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
   // 1. Route Selector Screen
   if (!selectedRoute) {
     return (
-      <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
-        <div className="min-h-full max-w-5xl mx-auto p-4 sm:p-6 md:p-10 pb-12">
+      <div className="min-h-[100dvh] w-full bg-canvas-bg overflow-x-clip safe-padding">
+        <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-10 pb-12">
           <button
             type="button"
             onClick={() => {
@@ -264,8 +264,8 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
     }, {});
 
     return (
-      <div className="absolute inset-0 bg-canvas-bg z-50 overflow-y-auto smooth-scroll safe-padding">
-        <div className="min-h-full max-w-2xl mx-auto p-4 sm:p-6 md:p-10 pb-12 flex items-start sm:items-center">
+      <div className="min-h-[100dvh] w-full bg-canvas-bg overflow-x-clip safe-padding">
+        <div className="min-h-[100dvh] max-w-2xl mx-auto p-4 sm:p-6 md:p-10 pb-12 flex items-start sm:items-center">
           <div className="bg-surface border border-border-subtle rounded-2xl p-6 sm:p-8 shadow-sm w-full space-y-6">
             <div className="text-center">
               <Award
@@ -347,7 +347,7 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
   const isCorrect = isAnswered && selectedChoice === waypoint.correctIndex;
 
   return (
-    <div className="absolute inset-0 z-50 bg-cockpit-bg flex flex-col overflow-hidden text-cockpit-text">
+    <div className="fixed inset-0 h-[100dvh] w-full z-50 bg-cockpit-bg flex flex-col overflow-hidden text-cockpit-text">
       {/* Top Cockpit Telemetry Bar */}
       <header className="min-h-[56px] safe-top bg-cockpit-surface/95 border-b border-cockpit-border px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
