@@ -8,6 +8,9 @@ interface RoadSceneGraphicProps {
 const PHOTO_SCENES: Partial<Record<RoadSceneType, string>> = {
   school_bus_undivided: '/scenes/school-bus.jpg',
   roundabout_2lane: '/scenes/roundabout.jpg',
+  four_way_stop: '/scenes/four-way-stop.jpg',
+  emergency_corridor: '/scenes/emergency-corridor.jpg',
+  winter_skid: '/scenes/winter-ice.jpg',
 };
 
 const SCENE_LABELS: Record<RoadSceneType, string> = {

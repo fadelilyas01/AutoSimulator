@@ -41,12 +41,15 @@ const FEATURE_PHOTO_SCENES: Partial<Record<string, string>> = {
   school_zone: '/scenes/school-zone.jpg',
   school_bus: '/scenes/school-bus.jpg',
   roundabout: '/scenes/roundabout.jpg',
+  four_way_stop: '/scenes/four-way-stop.jpg',
+  emergency_corridor: '/scenes/emergency-corridor.jpg',
+  winter_ice: '/scenes/winter-ice.jpg',
 };
 
 const ROUTE_COVER_IMAGES: Record<string, string> = {
   city_school: '/scenes/school-zone.jpg',
   intersections_roundabouts: '/scenes/roundabout.jpg',
-  highway_winter: '/scenes/school-bus.jpg',
+  highway_winter: '/scenes/winter-ice.jpg',
 };
 
 const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
