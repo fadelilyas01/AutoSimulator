@@ -479,7 +479,7 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
               alt={waypoint.title}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/15 via-transparent to-black/45" />
+            <div className="absolute inset-0 bg-black/25" />
           </div>
         )}
 
@@ -549,7 +549,7 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
 
         {/* Interactive Decision Overlay (Mobile Bottom Sheet / Desktop Right Dock) */}
         {phase === 'decision' && (
-          <div className="animate-sheet-up absolute inset-x-0 bottom-0 max-h-[66dvh] md:max-h-none md:inset-x-auto md:right-4 md:top-20 md:bottom-4 md:w-[440px] z-20 bg-surface text-text-primary rounded-t-2xl md:rounded-2xl border-t md:border border-border-subtle shadow-2xl overflow-y-auto smooth-scroll flex flex-col">
+          <div className="animate-sheet-up absolute inset-x-0 bottom-0 max-h-[66dvh] md:max-h-none md:inset-x-auto md:right-4 md:top-20 md:bottom-4 md:w-[440px] z-20 bg-surface text-text-primary rounded-t-2xl md:rounded-2xl border-t md:border border-border-strong shadow-lg overflow-y-auto smooth-scroll flex flex-col">
             {/* Mobile Bottom Sheet Grabber Handle */}
             <div className="md:hidden pt-2.5 pb-1 flex justify-center shrink-0">
               <span className="w-10 h-1 rounded-full bg-border-strong" aria-hidden="true" />

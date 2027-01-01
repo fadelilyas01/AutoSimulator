@@ -324,6 +324,29 @@ export function createAppServer() {
       return;
     }
 
+    // Defensive honeypot routes (Rule 19): neutral 404 + SHA-256 hashed IP only (zero raw PII)
+    const lowerPath = pathname.toLowerCase();
+    if (
+      lowerPath === '/admin' ||
+      lowerPath.startsWith('/admin/') ||
+      lowerPath === '/wp-login.php' ||
+      lowerPath === '/phpmyadmin' ||
+      lowerPath === '/.env'
+    ) {
+      if (process.env.NODE_ENV !== 'test') {
+        const ipHash = crypto
+          .createHash('sha256')
+          .update(String(req.socket.remoteAddress || 'unknown'))
+          .digest('hex')
+          .slice(0, 16);
+        process.stdout.write(
+          `${JSON.stringify({ ts: new Date().toISOString(), level: 'warn', event: 'honeypot_probe', requestId, path: lowerPath, ipHash })}\n`
+        );
+      }
+      sendJson(res, 404, { error: 'Not found' }, origin);
+      return;
+    }
+
     // Health probes (Railway / Kubernetes Zero-Downtime)
     if (req.method === 'GET' && (pathname === '/health/live' || pathname === '/health/ready' || pathname === '/api/health')) {
       sendJson(

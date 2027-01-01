@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: false,
       emptyOutDir: true,
+      // vendor-three (537 kB raw / 133 kB gzip) is lazy-loaded strictly when entering the 3D simulator
+      chunkSizeWarningLimit: 600,
       rollupOptions: {
         output: {
           manualChunks: {

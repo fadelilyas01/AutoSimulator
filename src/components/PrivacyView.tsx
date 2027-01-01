@@ -36,7 +36,7 @@ const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack, onDataErased }) => {
     savePrivacySettings(updated);
     setStatusMessage(
       updated.aiAssistantEnabled
-        ? 'Moniteur IA en ligne activé (requêtes anonymisées via proxy sécurisé).'
+        ? 'Conseils vocaux en ligne activés (requêtes anonymisées via serveur sécurisé).'
         : 'Mode 100 % hors-ligne activé : aucune requête réseau ne sera envoyée.'
     );
   };
@@ -110,23 +110,23 @@ const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack, onDataErased }) => {
               Vos contrôles (Consentement, Portabilité &amp; Effacement)
             </h2>
 
-            {/* AI Assistant Toggle */}
+            {/* Online pedagogical feedback toggle */}
             <div className="flex items-start justify-between gap-4 pb-5 border-b border-border-subtle">
               <div>
                 <div className="text-sm font-semibold text-text-primary">
-                  Moniteur IA en ligne
+                  Conseils pédagogiques en ligne
                 </div>
                 <p className="text-xs text-text-secondary mt-1 leading-relaxed">
                   Lorsque cette option est activée, seuls l&apos;événement de conduite ou le texte
-                  de la question sont envoyés au serveur sécurisé pour générer un conseil vocal.
-                  Désactivez-la pour utiliser l&apos;application 100 % hors-ligne.
+                  de la question sont envoyés au serveur sécurisé pour générer un complément
+                  pédagogique. Désactivez-la pour utiliser l&apos;application 100 % hors-ligne.
                 </p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={settings.aiAssistantEnabled}
-                aria-label="Activer ou désactiver le moniteur IA en ligne"
+                aria-label="Activer ou désactiver les conseils pédagogiques en ligne"
                 onClick={handleToggleAi}
                 className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   settings.aiAssistantEnabled
@@ -200,9 +200,9 @@ const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack, onDataErased }) => {
                 identifiant publicitaire.
               </li>
               <li>
-                <strong className="text-text-primary">Moniteur IA anonymisé :</strong> les requêtes
-                au proxy serveur ne contiennent aucune donnée permettant de vous identifier et ne
-                sont pas conservées en base de données.
+                <strong className="text-text-primary">Requêtes pédagogiques anonymisées :</strong>{' '}
+                les requêtes au serveur ne contiennent aucune donnée permettant de vous identifier
+                et ne sont pas conservées en base de données.
               </li>
             </ul>
           </section>

@@ -72,6 +72,21 @@ html.dark {
   }
 }
 
+@keyframes architectural-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-enter {
+  animation: architectural-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .animate-sheet-up {
   animation: sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

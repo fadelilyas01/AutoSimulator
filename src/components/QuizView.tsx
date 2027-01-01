@@ -402,7 +402,8 @@ const QuizView: React.FC<QuizViewProps> = ({
     );
     setLoadingExplain(false);
     setAiExplanation(
-      detail || "L'assistant IA est hors-ligne. Référez-vous à l'explication réglementaire ci-dessus."
+      detail ||
+        "Le service de précision en ligne est momentanément indisponible. Référez-vous à l'explication réglementaire ci-dessus."
     );
   }, [questionsToUse, currentIndex, loadingExplain, aiExplanation, personality, jConfig.name]);
 
@@ -640,7 +641,7 @@ const QuizView: React.FC<QuizViewProps> = ({
           <div className="flex flex-col md:flex-row gap-4 sm:gap-6">
             {currentQuestion.signType && (
               <div className="flex-shrink-0 flex justify-center items-start">
-                <div className="p-3 sm:p-5 bg-slate-100 rounded-xl border border-border-subtle">
+                <div className="p-3 sm:p-5 bg-surface-elevated rounded-xl border border-border-subtle">
                   <SignGraphic
                     type={currentQuestion.signType}
                     subPlate={currentQuestion.subPlate}
@@ -781,7 +782,7 @@ const QuizView: React.FC<QuizViewProps> = ({
               {aiExplanation && (
                 <div className="bg-surface-elevated border border-border-subtle p-4 rounded-lg">
                   <h4 className="text-text-primary font-semibold text-xs uppercase tracking-wider mb-1">
-                    Complément du moniteur IA
+                    Complément pédagogique du moniteur
                   </h4>
                   <p className="text-text-secondary text-sm leading-relaxed">{aiExplanation}</p>
                 </div>
@@ -796,7 +797,7 @@ const QuizView: React.FC<QuizViewProps> = ({
                     className="w-full sm:w-auto min-h-[48px] px-4 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-border-subtle rounded-xl text-text-secondary hover:text-text-primary text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <MessageSquare size={16} aria-hidden="true" />
-                    {loadingExplain ? 'Analyse en cours...' : 'Précision du moniteur IA'}
+                    {loadingExplain ? 'Chargement...' : 'Demander une précision au moniteur'}
                   </button>
                 ) : (
                   <span className="hidden sm:block" />

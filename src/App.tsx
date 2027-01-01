@@ -201,7 +201,7 @@ const App: React.FC = () => {
               </div>
             </header>
 
-            <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-12 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-start">
+            <div className="animate-enter flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-12 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-start">
               {/* Left Column */}
               <div className="lg:col-span-7 space-y-5 sm:space-y-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-border-subtle text-xs font-medium text-text-secondary">
@@ -252,10 +252,10 @@ const App: React.FC = () => {
                 <div className="pt-4 border-t border-border-subtle space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                      Profil du moniteur vocal IA
+                      Style pédagogique du moniteur
                     </span>
                     <span className="text-[11px] text-text-muted">
-                      Actif en conduite 3D &amp; révision
+                      Conduite 3D &amp; révision
                     </span>
                   </div>
                   <PersonalitySelector current={personality} onSelect={setPersonality} />

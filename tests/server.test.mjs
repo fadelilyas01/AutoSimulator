@@ -66,4 +66,12 @@ describe('Backend Proxy Security & Contract Tests (Offline)', () => {
     });
     assert.equal(res.status, 404);
   });
+
+  it('returns neutral 404 on defensive honeypot probe paths (/admin, /.env)', async () => {
+    for (const probePath of ['/admin', '/.env', '/wp-login.php']) {
+      const res = await fetch(`${baseUrl}${probePath}`);
+      assert.equal(res.status, 404, `Expected 404 for ${probePath}`);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    }
+  });
 });
