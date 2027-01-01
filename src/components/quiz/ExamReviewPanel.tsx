@@ -11,6 +11,8 @@ export interface AnsweredEntry {
 interface ExamReviewPanelProps {
   jConfig: JurisdictionConfig;
   isExamMode: boolean;
+  isPracticalMode?: boolean;
+  eliminatoryFaults?: number;
   examTimedOut: boolean;
   passed: boolean;
   score: number;
@@ -25,6 +27,8 @@ interface ExamReviewPanelProps {
 const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
   jConfig,
   isExamMode,
+  isPracticalMode = false,
+  eliminatoryFaults = 0,
   examTimedOut,
   passed,
   score,
@@ -51,14 +55,18 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
             <h2 className="text-2xl font-bold text-text-primary mb-1">
               {examTimedOut
                 ? 'Temps réglementaire écoulé'
-                : isExamMode
+                : isPracticalMode
                   ? passed
-                    ? `${jConfig.examTitle} — Réussi`
-                    : `${jConfig.examTitle} — Non validé`
-                  : 'Session terminée'}
+                    ? 'Examen pratique sur route — Réussi'
+                    : 'Examen pratique sur route — Échec'
+                  : isExamMode
+                    ? passed
+                      ? `${jConfig.examTitle} — Réussi`
+                      : `${jConfig.examTitle} — Non validé`
+                    : 'Session terminée'}
             </h2>
             <p className="text-xs font-mono uppercase tracking-wider text-text-muted">
-              {jConfig.authority}
+              {isPracticalMode ? 'Grille évaluateur SAAQ Classe 5 / MTO G2-G' : jConfig.authority}
             </p>
           </div>
 
@@ -71,6 +79,42 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
               Score global : {overallPct}%
             </p>
           </div>
+
+          {isPracticalMode && (
+            <div className="space-y-2.5 mb-6 bg-canvas-bg p-4 rounded-xl border border-border-subtle">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-2">
+                Grille d&apos;évaluation pratique (Route)
+              </div>
+              <div className="flex items-center justify-between gap-3 text-xs py-1.5 border-b border-border-subtle">
+                <span className="text-text-secondary font-medium">
+                  Seuil minimal de maîtrise (≥ 75 %)
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                    overallPct >= 75 ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'
+                  }`}
+                >
+                  {overallPct}% ({overallPct >= 75 ? 'CONFORME' : 'INSUFFISANT'})
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 text-xs py-1.5">
+                <span className="text-text-secondary font-medium">
+                  Fautes éliminatoires (0 tolérée)
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
+                    eliminatoryFaults === 0
+                      ? 'bg-success/15 text-success'
+                      : 'bg-danger/15 text-danger'
+                  }`}
+                >
+                  {eliminatoryFaults === 0
+                    ? '0 FAUTE'
+                    : `${eliminatoryFaults} ÉLIMINATOIRE${eliminatoryFaults > 1 ? 'S' : ''}`}
+                </span>
+              </div>
+            </div>
+          )}
 
           {isExamMode && jConfig.id !== 'fr' && (
             <div className="space-y-2.5 mb-6 bg-canvas-bg p-4 rounded-xl border border-border-subtle">
@@ -152,9 +196,16 @@ const ExamReviewPanel: React.FC<ExamReviewPanelProps> = ({
                 className="bg-surface border border-border-subtle rounded-xl p-5 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-mono uppercase tracking-wider text-danger font-semibold">
-                    Erreur #{idx + 1}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono uppercase tracking-wider text-danger font-semibold">
+                      Erreur #{idx + 1}
+                    </span>
+                    {entry.question.isEliminatory && (
+                      <span className="px-2 py-0.5 rounded bg-danger/15 text-danger text-[10px] font-bold uppercase tracking-wider">
+                        Éliminatoire
+                      </span>
+                    )}
+                  </div>
                   {entry.question.reference && (
                     <span className="text-[11px] font-mono text-text-muted">
                       {entry.question.reference}

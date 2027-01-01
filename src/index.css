@@ -37,6 +37,35 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Optional Matte Dark Mode (Toggled via html.dark) */
+html.dark {
+  --color-canvas-bg: #11151c;
+  --color-surface: #181d26;
+  --color-surface-elevated: #222936;
+  --color-surface-hover: #2c3545;
+  --color-border-subtle: #2c3545;
+  --color-border-strong: #3e4a5e;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-accent: #3b82f6;
+  --color-accent-hover: #2563eb;
+}
+
+@keyframes wiper-sweep {
+  0%, 100% {
+    transform: rotate(-32deg);
+  }
+  50% {
+    transform: rotate(36deg);
+  }
+}
+
+.wiper-arm {
+  transform-origin: bottom center;
+  animation: wiper-sweep 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
 @layer base {
   html,
   body,

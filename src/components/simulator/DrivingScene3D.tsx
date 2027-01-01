@@ -134,7 +134,46 @@ function createSchoolBusMesh(): THREE.Group {
   return group;
 }
 
-function createRoadSign3D(colorHex: number, shape: 'octagon' | 'diamond' | 'pentagon' | 'rect'): THREE.Group {
+function createSignTexture(
+  bgColor: string,
+  textColor: string,
+  line1: string,
+  line2?: string
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, 236, 236);
+
+    ctx.fillStyle = textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (line2) {
+      ctx.font = 'bold 42px sans-serif';
+      ctx.fillText(line1, 128, 92);
+      ctx.font = 'bold 74px sans-serif';
+      ctx.fillText(line2, 128, 174);
+    } else {
+      ctx.font = 'bold 58px sans-serif';
+      ctx.fillText(line1, 128, 128);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createRoadSign3D(
+  colorHex: number,
+  shape: 'octagon' | 'diamond' | 'pentagon' | 'rect',
+  label?: { bg: string; fg: string; line1: string; line2?: string }
+): THREE.Group {
   const group = new THREE.Group();
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.06, 0.06, 3.0, 8),
@@ -145,22 +184,26 @@ function createRoadSign3D(colorHex: number, shape: 'octagon' | 'diamond' | 'pent
 
   let plateGeo: THREE.BufferGeometry;
   if (shape === 'octagon') {
-    plateGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.06, 8);
+    plateGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.07, 8);
     plateGeo.rotateX(Math.PI / 2);
   } else if (shape === 'diamond') {
-    plateGeo = new THREE.BoxGeometry(0.75, 0.75, 0.06);
+    plateGeo = new THREE.BoxGeometry(0.85, 0.85, 0.07);
     plateGeo.rotateZ(Math.PI / 4);
   } else if (shape === 'pentagon') {
-    plateGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.06, 5);
+    plateGeo = new THREE.CylinderGeometry(0.58, 0.58, 0.07, 5);
     plateGeo.rotateX(Math.PI / 2);
   } else {
-    plateGeo = new THREE.BoxGeometry(0.72, 0.96, 0.06);
+    plateGeo = new THREE.BoxGeometry(0.86, 1.08, 0.07);
   }
 
-  const plate = new THREE.Mesh(
-    plateGeo,
-    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3 })
-  );
+  const plateMat = label
+    ? new THREE.MeshStandardMaterial({
+        map: createSignTexture(label.bg, label.fg, label.line1, label.line2),
+        roughness: 0.35,
+      })
+    : new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3 });
+
+  const plate = new THREE.Mesh(plateGeo, plateMat);
   plate.position.y = 2.75;
   group.add(plate);
   return group;
@@ -212,14 +255,24 @@ function buildFeatureProps(feature: RoadFeature3D, jurisdiction: Jurisdiction): 
   if (feature === 'emergency_corridor') {
     const police = createSimpleCarMesh(0x0f172a, true);
     police.position.set(4.5, 0, -2);
-    const sign = createRoadSign3D(0xffffff, 'rect');
+    const sign = createRoadSign3D(0xffffff, 'rect', {
+      bg: '#ffffff',
+      fg: '#0f172a',
+      line1: 'CORRIDOR',
+      line2: '←',
+    });
     sign.position.set(6.2, 0, 9);
     group.add(police, sign);
     return group;
   }
 
   if (feature === 'school_zone') {
-    const sign = createRoadSign3D(0xd9f99d, 'pentagon');
+    const sign = createRoadSign3D(0xd9f99d, 'rect', {
+      bg: '#d9f99d',
+      fg: '#0f172a',
+      line1: 'ÉCOLE',
+      line2: jurisdiction === 'on' ? '40' : '30',
+    });
     sign.position.set(5.6, 0, 4);
     const schoolBuilding = new THREE.Mesh(
       new THREE.BoxGeometry(10, 6.5, 14),
@@ -247,7 +300,12 @@ function buildFeatureProps(feature: RoadFeature3D, jurisdiction: Jurisdiction): 
       cone.position.set(2.4 + (i < 2 ? 0.8 : 0), 0.42, 6 - i * 3.2);
       group.add(cone);
     }
-    const sign = createRoadSign3D(0xf97316, 'diamond');
+    const sign = createRoadSign3D(0xf97316, 'rect', {
+      bg: '#f97316',
+      fg: '#0f172a',
+      line1: 'TRAVAUX',
+      line2: '60',
+    });
     sign.position.set(5.8, 0, 9);
     group.add(sign);
     return group;
@@ -307,7 +365,11 @@ function buildFeatureProps(feature: RoadFeature3D, jurisdiction: Jurisdiction): 
     group.add(stopBar);
 
     if (feature === 'four_way_stop') {
-      const sign = createRoadSign3D(0xdc2626, 'octagon');
+      const sign = createRoadSign3D(0xdc2626, 'rect', {
+        bg: '#dc2626',
+        fg: '#ffffff',
+        line1: jurisdiction === 'qc' ? 'ARRÊT' : 'STOP',
+      });
       sign.position.set(5.8, 0, 3.6);
       const carRight = createSimpleCarMesh(0x3b82f6);
       carRight.rotation.y = Math.PI / 2;
@@ -602,6 +664,10 @@ const DrivingScene3D: React.FC<DrivingScene3DProps> = ({
 
     const animate = (now: number) => {
       frameId = requestAnimationFrame(animate);
+      if (document.hidden) {
+        lastTs = now;
+        return;
+      }
       const dtSec = Math.min((now - lastTs) / 1000, 0.05);
       lastTs = now;
 
@@ -731,8 +797,14 @@ const DrivingScene3D: React.FC<DrivingScene3DProps> = ({
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
+          const disposeMat = (m: THREE.Material) => {
+            if ('map' in m && m.map instanceof THREE.Texture) {
+              m.map.dispose();
+            }
+            m.dispose();
+          };
+          if (Array.isArray(obj.material)) obj.material.forEach(disposeMat);
+          else disposeMat(obj.material);
         }
       });
       renderer.dispose();

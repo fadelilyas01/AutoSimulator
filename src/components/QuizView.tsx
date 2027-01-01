@@ -1,12 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Jurisdiction, OfficialQuestion, QuizMode, Personality } from '../types';
 import { JURISDICTIONS } from '../data/jurisdictions';
-import { QUEBEC_QUESTIONS } from '../data/quebecQuestions';
-import { ONTARIO_QUESTIONS } from '../data/ontarioQuestions';
-import { QUIZ_DATA } from '../data/quizQuestions';
-import { SCENARIO_QUESTIONS } from '../data/scenarioQuestions';
-import { FRANCE_EXTRA_BANK } from '../data/franceExtraBank';
-import { getCategoryForType, QUIZ_CATEGORIES } from '../data/quizCategories';
+import { loadPoolForJurisdiction, loadPracticalExamBank } from '../data/questionLoader';
+import { QUIZ_CATEGORIES } from '../data/quizCategories';
 import { useProgress } from '../hooks/useProgress';
 import { getScenarioExplanation } from '../services/geminiService';
 import SignGraphic from './quiz/SignGraphic';
@@ -24,6 +20,7 @@ import {
   MessageSquare,
   SkipForward,
   Volume2,
+  ShieldAlert,
 } from 'lucide-react';
 
 interface QuizViewProps {
@@ -37,41 +34,6 @@ interface QuizViewProps {
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
-
-const FRANCE_OFFICIAL_POOL: OfficialQuestion[] = [
-  ...QUIZ_DATA.map((q) => ({
-    id: `fr_sign_${q.id}`,
-    jurisdiction: 'fr' as const,
-    section: 'general',
-    category: getCategoryForType(q.type),
-    signType: q.type,
-    question: q.question,
-    options: q.options,
-    correctIndex: q.correctIndex,
-    explanation: q.explanation,
-    difficulty: 'facile' as const,
-  })),
-  ...SCENARIO_QUESTIONS.map((q) => ({
-    id: q.id,
-    jurisdiction: 'fr' as const,
-    section: 'general',
-    category: q.category,
-    scenario: q.scenario,
-    question: q.question,
-    options: q.options,
-    correctIndex: q.correctIndex,
-    explanation: q.explanation,
-    timeLimit: q.timeLimit,
-    difficulty: q.difficulty,
-  })),
-  ...FRANCE_EXTRA_BANK,
-];
-
-function getPoolForJurisdiction(jurisdiction: Jurisdiction): OfficialQuestion[] {
-  if (jurisdiction === 'qc') return QUEBEC_QUESTIONS;
-  if (jurisdiction === 'on') return ONTARIO_QUESTIONS;
-  return FRANCE_OFFICIAL_POOL;
-}
 
 function shuffle<T>(items: T[]): T[] {
   const arr = [...items];
@@ -145,6 +107,7 @@ const QuizView: React.FC<QuizViewProps> = ({
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [eliminatoryFaults, setEliminatoryFaults] = useState(0);
   const [sectionStats, setSectionStats] = useState<
     Record<string, { answered: number; correct: number }>
   >({});
@@ -155,6 +118,7 @@ const QuizView: React.FC<QuizViewProps> = ({
   const [loadingExplain, setLoadingExplain] = useState(false);
   const [retryModeActive, setRetryModeActive] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const sessionTokenRef = useRef(0);
   const weakQuestionsRef = useRef<string[]>(progress.weakQuestions);
   const seenIdsRef = useRef<Set<string>>(loadSeenIds());
 
@@ -165,10 +129,23 @@ const QuizView: React.FC<QuizViewProps> = ({
   const isSingleQuestionMode = Boolean(forcedQuestionType);
   const isExamKioskMode = mode === 'examen' && !retryModeActive;
   const isScenarioMode = mode === 'scenario' && !retryModeActive;
+  const isPracticalMode = mode === 'pratique' && !retryModeActive;
 
-  const buildQuestionSet = useCallback((): OfficialQuestion[] => {
-    const pool = getPoolForJurisdiction(jurisdiction);
+  const buildQuestionSet = useCallback(async (): Promise<{
+    questions: OfficialQuestion[];
+    poolSize: number;
+  }> => {
     const seen = seenIdsRef.current;
+
+    if (mode === 'pratique') {
+      const practicalPool = await loadPracticalExamBank();
+      return {
+        questions: pickFreshQuestions(practicalPool, Math.min(15, practicalPool.length), seen),
+        poolSize: practicalPool.length,
+      };
+    }
+
+    const pool = await loadPoolForJurisdiction(jurisdiction);
 
     if (forcedQuestionType) {
       const signMatch =
@@ -180,19 +157,32 @@ const QuizView: React.FC<QuizViewProps> = ({
       const matched = pool.filter(
         (q) => q.signType === signMatch || q.signType === forcedQuestionType
       );
-      return matched.length > 0 ? [matched[0]] : [pool[0]];
+      return {
+        questions: matched.length > 0 ? [matched[0]] : [pool[0]],
+        poolSize: pool.length,
+      };
     }
 
     if (mode === 'revisions') {
       const weakSet = new Set(weakQuestionsRef.current);
       const weakInJurisdiction = pool.filter((q) => weakSet.has(q.id));
-      const allWeak =
-        weakInJurisdiction.length > 0
-          ? weakInJurisdiction
-          : [...QUEBEC_QUESTIONS, ...ONTARIO_QUESTIONS, ...FRANCE_OFFICIAL_POOL].filter((q) =>
-              weakSet.has(q.id)
-            );
-      return allWeak.length > 0 ? shuffle(allWeak).slice(0, 14) : pickFreshQuestions(pool, 10, seen);
+      let allWeak = weakInJurisdiction;
+      if (allWeak.length === 0) {
+        const [qcPool, onPool, frPool, practicalPool] = await Promise.all([
+          loadPoolForJurisdiction('qc'),
+          loadPoolForJurisdiction('on'),
+          loadPoolForJurisdiction('fr'),
+          loadPracticalExamBank(),
+        ]);
+        allWeak = [...qcPool, ...onPool, ...frPool, ...practicalPool].filter((q) =>
+          weakSet.has(q.id)
+        );
+      }
+      return {
+        questions:
+          allWeak.length > 0 ? shuffle(allWeak).slice(0, 14) : pickFreshQuestions(pool, 10, seen),
+        poolSize: pool.length,
+      };
     }
 
     if (mode === 'examen') {
@@ -202,60 +192,88 @@ const QuizView: React.FC<QuizViewProps> = ({
           const secPool = pool.filter((q) => q.section === sec.id);
           assembled.push(...pickFreshQuestions(secPool, sec.targetCount, seen));
         }
-        return assembled;
+        return { questions: assembled, poolSize: pool.length };
       }
-      return pickFreshQuestions(pool, 40, seen);
+      return { questions: pickFreshQuestions(pool, 40, seen), poolSize: pool.length };
     }
 
     if (mode === 'scenario') {
       const scenarios = pool.filter((q) => Boolean(q.scenario || q.sceneType));
-      return pickFreshQuestions(scenarios.length > 0 ? scenarios : pool, 15, seen);
+      return {
+        questions: pickFreshQuestions(scenarios.length > 0 ? scenarios : pool, 15, seen),
+        poolSize: pool.length,
+      };
     }
 
     if (mode === 'thematique' && category) {
       const bySection = pool.filter((q) => q.section === category);
-      if (bySection.length > 0) return pickFreshQuestions(bySection, 20, seen);
+      if (bySection.length > 0) {
+        return { questions: pickFreshQuestions(bySection, 20, seen), poolSize: pool.length };
+      }
       const byCat = pool.filter((q) => q.category === category);
-      return pickFreshQuestions(byCat.length > 0 ? byCat : pool, 15, seen);
+      return {
+        questions: pickFreshQuestions(byCat.length > 0 ? byCat : pool, 15, seen),
+        poolSize: pool.length,
+      };
     }
 
-    return pickFreshQuestions(pool, 15, seen);
+    return { questions: pickFreshQuestions(pool, 15, seen), poolSize: pool.length };
   }, [jurisdiction, forcedQuestionType, mode, category, jConfig.sections]);
 
-  const initializeSession = useCallback((customQuestions?: OfficialQuestion[], isRetry = false) => {
-    abortRef.current?.abort();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    const nextQuestions = customQuestions ?? buildQuestionSet();
-    if (!isRetry) {
-      const poolSize = getPoolForJurisdiction(jurisdiction).length;
-      if (seenIdsRef.current.size >= poolSize) {
-        seenIdsRef.current.clear();
+  const initializeSession = useCallback(
+    async (customQuestions?: OfficialQuestion[], isRetry = false) => {
+      abortRef.current?.abort();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
-      nextQuestions.forEach((q) => seenIdsRef.current.add(q.id));
-      saveSeenIds(seenIdsRef.current);
-    }
-    setRetryModeActive(isRetry);
-    setQuestionsToUse(nextQuestions);
-    setDeferredIds([]);
-    setCurrentIndex(0);
-    setPendingOption(null);
-    setSelectedOption(null);
-    setIsAnswered(false);
-    setScore(0);
-    setMistakes(0);
-    setSectionStats({});
-    setAnsweredEntries([]);
-    setQuizFinished(false);
-    setExamTimedOut(false);
-    setAiExplanation(null);
-    setLoadingExplain(false);
-  }, [buildQuestionSet, jurisdiction]);
+      const token = ++sessionTokenRef.current;
+
+      let nextQuestions: OfficialQuestion[];
+      let poolSize = 0;
+
+      if (customQuestions) {
+        nextQuestions = customQuestions;
+        poolSize = customQuestions.length;
+      } else {
+        setQuestionsToUse([]);
+        const loaded = await buildQuestionSet();
+        if (sessionTokenRef.current !== token) return;
+        nextQuestions = loaded.questions;
+        poolSize = loaded.poolSize;
+      }
+
+      if (!isRetry && poolSize > 0) {
+        if (seenIdsRef.current.size >= poolSize) {
+          seenIdsRef.current.clear();
+        }
+        nextQuestions.forEach((q) => seenIdsRef.current.add(q.id));
+        saveSeenIds(seenIdsRef.current);
+      }
+
+      setRetryModeActive(isRetry);
+      setQuestionsToUse(nextQuestions);
+      setDeferredIds([]);
+      setCurrentIndex(0);
+      setPendingOption(null);
+      setSelectedOption(null);
+      setIsAnswered(false);
+      setScore(0);
+      setMistakes(0);
+      setEliminatoryFaults(0);
+      setSectionStats({});
+      setAnsweredEntries([]);
+      setQuizFinished(false);
+      setExamTimedOut(false);
+      setAiExplanation(null);
+      setLoadingExplain(false);
+    },
+    [buildQuestionSet]
+  );
 
   useEffect(() => {
-    initializeSession();
+    void initializeSession();
     return () => {
+      sessionTokenRef.current += 1;
       abortRef.current?.abort();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -295,6 +313,9 @@ const QuizView: React.FC<QuizViewProps> = ({
 
       setScore(nextScore);
       setMistakes(nextMistakes);
+      if (!isCorrect && currentQuestion.isEliminatory) {
+        setEliminatoryFaults((prev) => prev + 1);
+      }
       setSectionStats(nextSectionStats);
       setAnsweredEntries((prev) => [
         ...prev,
@@ -448,20 +469,24 @@ const QuizView: React.FC<QuizViewProps> = ({
       !examTimedOut &&
       (isExamKioskMode
         ? computeExamPassed(sectionStats, mistakes)
-        : (score / questionsToUse.length) * 100 >= 75);
+        : isPracticalMode
+          ? eliminatoryFaults === 0 && (score / questionsToUse.length) * 100 >= 75
+          : (score / questionsToUse.length) * 100 >= 75);
 
     return (
       <ExamReviewPanel
         jConfig={jConfig}
         isExamMode={isExamKioskMode}
+        isPracticalMode={isPracticalMode}
+        eliminatoryFaults={eliminatoryFaults}
         examTimedOut={examTimedOut}
         passed={passed}
         score={score}
         total={questionsToUse.length}
         sectionStats={sectionStats}
         entries={answeredEntries}
-        onRetryMistakes={(missed) => initializeSession(missed, true)}
-        onRestart={() => initializeSession()}
+        onRetryMistakes={(missed) => void initializeSession(missed, true)}
+        onRestart={() => void initializeSession()}
         onBack={() => (onBackToQuizMenu ? onBackToQuizMenu() : onBackToMenu())}
       />
     );
@@ -475,6 +500,7 @@ const QuizView: React.FC<QuizViewProps> = ({
     if (retryModeActive) return 'Révision ciblée des erreurs';
     if (isSingleQuestionMode) return 'Rappel de sécurité';
     if (mode === 'examen') return jConfig.examTitle;
+    if (mode === 'pratique') return 'Examen pratique sur route (Évaluateur)';
     if (mode === 'scenario') return 'Mises en situation réelles';
     if (mode === 'revisions') return 'Révision de mes erreurs';
     if (mode === 'thematique') {
@@ -567,6 +593,44 @@ const QuizView: React.FC<QuizViewProps> = ({
             </div>
           </div>
 
+          {/* Official Exam Section Stepper Bar */}
+          {isExamKioskMode && jConfig.sections.length > 1 && (
+            <div
+              className="mb-5 grid gap-2"
+              style={{
+                gridTemplateColumns: `repeat(${jConfig.sections.length}, minmax(0, 1fr))`,
+              }}
+              aria-label="Progression des sections de l'examen"
+            >
+              {jConfig.sections.map((sec, idx) => {
+                const answeredInSec = sectionStats[sec.id]?.answered ?? 0;
+                const isCurrent = sec.id === currentQuestion.section;
+                const isCompleted = answeredInSec >= sec.targetCount;
+                return (
+                  <div
+                    key={sec.id}
+                    className={`rounded-lg border px-3 py-2 transition-colors ${
+                      isCurrent
+                        ? 'bg-accent/10 border-accent text-text-primary'
+                        : isCompleted
+                          ? 'bg-success/10 border-success/30 text-success'
+                          : 'bg-surface-elevated border-border-subtle text-text-muted'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-semibold">
+                      <span className="truncate">
+                        {idx + 1}. {sec.label}
+                      </span>
+                      <span className="font-mono tabular-nums shrink-0">
+                        {answeredInSec}/{sec.targetCount}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {/* Scenario Countdown */}
           {isScenarioMode && currentQuestion.timeLimit && !isAnswered && (
             <div className="mb-5">
@@ -581,13 +645,19 @@ const QuizView: React.FC<QuizViewProps> = ({
 
           {/* Real-Life Context Tag */}
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            {currentQuestion.realLifeTag ? (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-elevated border border-border-subtle text-[11px] font-mono text-accent">
-                {currentQuestion.realLifeTag}
-              </span>
-            ) : (
-              <span />
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {currentQuestion.realLifeTag && (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-elevated border border-border-subtle text-[11px] font-mono text-accent">
+                  {currentQuestion.realLifeTag}
+                </span>
+              )}
+              {currentQuestion.isEliminatory && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-danger/10 border border-danger/30 text-[11px] font-semibold text-danger">
+                  <ShieldAlert size={13} aria-hidden="true" />
+                  Faute éliminatoire possible
+                </span>
+              )}
+            </div>
             {deferredIds.includes(currentQuestion.id) && (
               <span className="text-[11px] font-mono text-warning">Question reportée</span>
             )}

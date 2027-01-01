@@ -1,4 +1,4 @@
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import QuizView from './components/QuizView';
 import QuizMenu from './components/QuizMenu';
 import PersonalitySelector from './components/PersonalitySelector';
@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   ArrowRight,
   RotateCcw,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 const GuidedSimulator3D = lazy(() => import('./components/simulator/GuidedSimulator3D'));
@@ -27,7 +29,23 @@ const App: React.FC = () => {
   const [showQuizMenu, setShowQuizMenu] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [personality, setPersonality] = useState<Personality>('strict');
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('autoecole_theme_v1') === 'dark';
+    } catch {
+      return false;
+    }
+  });
   const [, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('autoecole_theme_v1', darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [darkMode]);
 
   const { progress, getOverallSuccessRate } = useProgress();
 
@@ -120,14 +138,29 @@ const App: React.FC = () => {
                   })}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowPrivacy(true)}
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ShieldCheck size={15} className="text-success" aria-hidden="true" />
-                  <span className="hidden md:inline">Confidentialité</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setDarkMode((d) => !d)}
+                    aria-label={darkMode ? 'Passer en mode clair' : 'Passer en mode sombre'}
+                    title={darkMode ? 'Mode clair' : 'Mode sombre'}
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {darkMode ? (
+                      <Sun size={16} aria-hidden="true" />
+                    ) : (
+                      <Moon size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPrivacy(true)}
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <ShieldCheck size={15} className="text-success" aria-hidden="true" />
+                    <span className="hidden md:inline">Confidentialité</span>
+                  </button>
+                </div>
               </div>
             </header>
 

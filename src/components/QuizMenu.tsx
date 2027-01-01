@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   RotateCcw,
   MapPin,
+  ClipboardCheck,
 } from 'lucide-react';
 
 interface QuizMenuProps {
@@ -142,7 +143,7 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
         </div>
 
         {/* Primary Modes */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-10">
           <button
             type="button"
             onClick={() => onSelectMode('examen')}
@@ -160,6 +161,26 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
               )}
             </div>
             <p className="text-xs text-text-secondary leading-relaxed">{jConfig.examSummary}</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectMode('pratique')}
+            className="bg-surface hover:bg-surface-elevated border border-warning/40 hover:border-warning rounded-xl p-5 text-left transition-colors min-h-[132px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <div className="w-10 h-10 rounded-lg bg-warning/15 border border-warning/30 text-warning flex items-center justify-center mb-3.5">
+              <ClipboardCheck size={20} aria-hidden="true" />
+            </div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <h2 className="text-sm font-bold text-text-primary">Examen pratique (Route)</h2>
+              <span className="text-[10px] font-mono uppercase font-semibold bg-warning/15 text-warning px-2 py-0.5 rounded-full">
+                Évaluateur
+              </span>
+            </div>
+            <p className="text-xs text-text-secondary leading-relaxed">
+              Grille SAAQ Classe 5 / MTO G2-G : ≥ 75 % et 0 faute éliminatoire (angles morts,
+              arrêts, virages, stationnement).
+            </p>
           </button>
 
           <button

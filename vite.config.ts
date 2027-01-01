@@ -28,6 +28,14 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: false,
       emptyOutDir: true,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom', 'lucide-react'],
+            'vendor-three': ['three'],
+          },
+        },
+      },
     },
     resolve: {
       alias: {

@@ -414,6 +414,20 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
           </div>
         )}
 
+        {/* Animated Windshield Wipers under Rain or Snow */}
+        {(waypoint.weather === 'rainy' || waypoint.weather === 'snowy') && phase !== 'decision' && (
+          <div className="absolute inset-x-0 bottom-0 h-44 pointer-events-none z-[6] overflow-hidden opacity-45">
+            <svg viewBox="0 0 400 180" className="w-full h-full" aria-hidden="true">
+              <g className="wiper-arm" style={{ transformOrigin: '130px 180px' }}>
+                <line x1="130" y1="180" x2="130" y2="32" stroke="#0f172a" strokeWidth="6" strokeLinecap="round" />
+              </g>
+              <g className="wiper-arm" style={{ transformOrigin: '290px 180px' }}>
+                <line x1="290" y1="180" x2="290" y2="36" stroke="#0f172a" strokeWidth="6" strokeLinecap="round" />
+              </g>
+            </svg>
+          </div>
+        )}
+
         {/* Live Rear-View Mirror HUD (Top-Center) */}
         <div
           className={`absolute top-3 left-1/2 -translate-x-1/2 z-10 px-4 py-2 rounded-xl border-2 backdrop-blur-md flex items-center gap-2.5 shadow-lg max-w-[92%] ${

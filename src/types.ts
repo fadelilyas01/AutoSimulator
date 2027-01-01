@@ -145,6 +145,7 @@ export interface OfficialQuestion {
   subPlate?: string;
   sceneType?: RoadSceneType;
   realLifeTag?: string;
+  isEliminatory?: boolean;
   scenario?: string;
   question: string;
   options: string[];
@@ -214,7 +215,7 @@ export interface PedestrianCrossing {
   hasPassed: boolean;
 }
 
-export type QuizMode = 'libre' | 'thematique' | 'examen' | 'scenario' | 'revisions';
+export type QuizMode = 'libre' | 'thematique' | 'examen' | 'scenario' | 'revisions' | 'pratique';
 
 export interface ExamRecord {
   date: string;
