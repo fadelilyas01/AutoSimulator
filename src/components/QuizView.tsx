@@ -5,6 +5,7 @@ import { QUEBEC_QUESTIONS } from '../data/quebecQuestions';
 import { ONTARIO_QUESTIONS } from '../data/ontarioQuestions';
 import { QUIZ_DATA } from '../data/quizQuestions';
 import { SCENARIO_QUESTIONS } from '../data/scenarioQuestions';
+import { FRANCE_EXTRA_BANK } from '../data/franceExtraBank';
 import { getCategoryForType, QUIZ_CATEGORIES } from '../data/quizCategories';
 import { useProgress } from '../hooks/useProgress';
 import { getScenarioExplanation } from '../services/geminiService';
@@ -63,6 +64,7 @@ const FRANCE_OFFICIAL_POOL: OfficialQuestion[] = [
     timeLimit: q.timeLimit,
     difficulty: q.difficulty,
   })),
+  ...FRANCE_EXTRA_BANK,
 ];
 
 function getPoolForJurisdiction(jurisdiction: Jurisdiction): OfficialQuestion[] {
@@ -202,22 +204,22 @@ const QuizView: React.FC<QuizViewProps> = ({
         }
         return assembled;
       }
-      return pickFreshQuestions(pool, 20, seen);
+      return pickFreshQuestions(pool, 40, seen);
     }
 
     if (mode === 'scenario') {
       const scenarios = pool.filter((q) => Boolean(q.scenario || q.sceneType));
-      return pickFreshQuestions(scenarios.length > 0 ? scenarios : pool, 12, seen);
+      return pickFreshQuestions(scenarios.length > 0 ? scenarios : pool, 15, seen);
     }
 
     if (mode === 'thematique' && category) {
       const bySection = pool.filter((q) => q.section === category);
-      if (bySection.length > 0) return pickFreshQuestions(bySection, 14, seen);
+      if (bySection.length > 0) return pickFreshQuestions(bySection, 20, seen);
       const byCat = pool.filter((q) => q.category === category);
-      return pickFreshQuestions(byCat.length > 0 ? byCat : pool, 12, seen);
+      return pickFreshQuestions(byCat.length > 0 ? byCat : pool, 15, seen);
     }
 
-    return pickFreshQuestions(pool, 12, seen);
+    return pickFreshQuestions(pool, 15, seen);
   }, [jurisdiction, forcedQuestionType, mode, category, jConfig.sections]);
 
   const initializeSession = useCallback((customQuestions?: OfficialQuestion[], isRetry = false) => {

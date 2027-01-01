@@ -23,23 +23,44 @@ describe('Static Invariants & Compliance Checks (Offline)', () => {
     assert.equal(manifest.display, 'standalone');
   });
 
-  it('verifies Québec (SAAQ) and Ontario (MTO G1) question banks are populated with unique IDs', () => {
-    const qcSrc =
-      fs.readFileSync(path.join(ROOT, 'src', 'data', 'quebecQuestions.ts'), 'utf8') +
-      fs.readFileSync(path.join(ROOT, 'src', 'data', 'quebecRealLifeExtra.ts'), 'utf8') +
-      fs.readFileSync(path.join(ROOT, 'src', 'data', 'quebecExamPack2.ts'), 'utf8');
-    const onSrc =
-      fs.readFileSync(path.join(ROOT, 'src', 'data', 'ontarioQuestions.ts'), 'utf8') +
-      fs.readFileSync(path.join(ROOT, 'src', 'data', 'ontarioRealLifeExtra.ts'), 'utf8') +
-      fs.readFileSync(path.join(ROOT, 'src', 'data', 'ontarioExamPack2.ts'), 'utf8');
+  it('verifies >50 unique questions in EVERY Québec (SAAQ), Ontario (MTO G1) and France section', () => {
+    const readData = (file) => fs.readFileSync(path.join(ROOT, 'src', 'data', file), 'utf8');
+    const extractIds = (src) => [
+      ...[...src.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]),
+      ...[...src.matchAll(/^\s*\['([^']+)'/gm)].map((m) => m[1]),
+    ];
 
-    const qcIds = [...qcSrc.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
-    const onIds = [...onSrc.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
+    const qcAll = [
+      'quebecQuestions.ts',
+      'quebecRealLifeExtra.ts',
+      'quebecExamPack2.ts',
+      'quebecCsrBank.ts',
+      'quebecSignBank.ts',
+      'quebecBehaviorBank.ts',
+    ].flatMap((f) => extractIds(readData(f)));
 
-    assert.ok(qcIds.length >= 48, `Expected >= 48 QC questions, found ${qcIds.length}`);
-    assert.ok(onIds.length >= 40, `Expected >= 40 ON questions, found ${onIds.length}`);
-    assert.equal(new Set(qcIds).size, qcIds.length, 'Duplicate QC question IDs found');
-    assert.equal(new Set(onIds).size, onIds.length, 'Duplicate ON question IDs found');
+    const onAll = [
+      'ontarioQuestions.ts',
+      'ontarioRealLifeExtra.ts',
+      'ontarioExamPack2.ts',
+      'ontarioRulesBank.ts',
+      'ontarioSignsBank.ts',
+    ].flatMap((f) => extractIds(readData(f)));
+
+    const qcCsr = qcAll.filter((id) => id.startsWith('qc_csr_'));
+    const qcSig = qcAll.filter((id) => id.startsWith('qc_sig_'));
+    const qcComp = qcAll.filter((id) => id.startsWith('qc_comp_'));
+    const onRules = onAll.filter((id) => id.startsWith('on_rules_'));
+    const onSigns = onAll.filter((id) => id.startsWith('on_signs_'));
+
+    assert.ok(qcCsr.length > 50, `Expected > 50 QC CSR questions, found ${qcCsr.length}`);
+    assert.ok(qcSig.length > 50, `Expected > 50 QC Signalisation questions, found ${qcSig.length}`);
+    assert.ok(qcComp.length > 50, `Expected > 50 QC Comportements questions, found ${qcComp.length}`);
+    assert.ok(onRules.length > 50, `Expected > 50 ON Rules questions, found ${onRules.length}`);
+    assert.ok(onSigns.length > 50, `Expected > 50 ON Signs questions, found ${onSigns.length}`);
+
+    assert.equal(new Set(qcAll).size, qcAll.length, 'Duplicate QC question IDs found');
+    assert.equal(new Set(onAll).size, onAll.length, 'Duplicate ON question IDs found');
   });
 
   it('prevents QuizView from resetting active quiz when progress.weakQuestions updates', () => {

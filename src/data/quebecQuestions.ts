@@ -1,6 +1,9 @@
 import { OfficialQuestion } from '../types';
 import { QUEBEC_REAL_LIFE_EXTRA } from './quebecRealLifeExtra';
 import { QUEBEC_EXAM_PACK_2 } from './quebecExamPack2';
+import { QUEBEC_CSR_BANK } from './quebecCsrBank';
+import { QUEBEC_SIGN_BANK } from './quebecSignBank';
+import { QUEBEC_BEHAVIOR_BANK } from './quebecBehaviorBank';
 
 const QUEBEC_BASE_QUESTIONS: OfficialQuestion[] = [
   // === SECTION 1 : CODE DE LA SÉCURITÉ ROUTIÈRE (csr) ===
@@ -606,4 +609,7 @@ export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
   ...QUEBEC_BASE_QUESTIONS,
   ...QUEBEC_REAL_LIFE_EXTRA,
   ...QUEBEC_EXAM_PACK_2,
+  ...QUEBEC_CSR_BANK,
+  ...QUEBEC_SIGN_BANK,
+  ...QUEBEC_BEHAVIOR_BANK,
 ];
