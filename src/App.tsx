@@ -47,7 +47,7 @@ const App: React.FC = () => {
     }
   }, [darkMode]);
 
-  const { progress, getOverallSuccessRate } = useProgress();
+  const { progress, getOverallSuccessRate, getJourneyProgress } = useProgress();
 
   const startQuiz = (mode: QuizMode, category?: string) => {
     setQuizMode(mode);
@@ -68,8 +68,17 @@ const App: React.FC = () => {
 
   const jConfig = JURISDICTIONS[jurisdiction];
   const overallRate = getOverallSuccessRate();
+  const journey = getJourneyProgress(jurisdiction);
   const recentExams = progress.examHistory.filter((e) => e.jurisdiction === jurisdiction).slice(0, 3);
   const recentPasses = recentExams.filter((e) => e.passed).length;
+
+  const launchJourneyStep = (stepId: 'basics' | 'mastery' | 'sim3d' | 'practical' | 'official') => {
+    if (stepId === 'basics') startQuiz('libre');
+    else if (stepId === 'mastery') setShowQuizMenu(true);
+    else if (stepId === 'sim3d') setGameState(GameState.PLAYING);
+    else if (stepId === 'practical') startQuiz('pratique');
+    else startQuiz('examen');
+  };
 
   return (
     <div className="w-full min-h-[100dvh] bg-canvas-bg flex flex-col overflow-x-clip relative font-sans">
@@ -294,7 +303,91 @@ const App: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  {/* Step-by-Step Progression Roadmap (0% -> 100%) */}
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                        Parcours jusqu&apos;à l&apos;examen
+                      </span>
+                      <span className="text-xs font-mono tabular-nums font-bold text-accent">
+                        {journey.overallPct}% ({journey.completedCount}/{journey.totalSteps})
+                      </span>
+                    </div>
+
+                    <div
+                      className="h-2 w-full rounded-full bg-canvas-bg border border-border-subtle overflow-hidden"
+                      role="progressbar"
+                      aria-valuenow={journey.overallPct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label="Progression globale du parcours de formation"
+                    >
+                      <div
+                        className={`h-full transition-transform duration-300 ease-out origin-left ${
+                          journey.isFullyComplete ? 'bg-success' : 'bg-accent'
+                        }`}
+                        style={{
+                          transform: `scaleX(${Math.max(0.02, Math.min(1, journey.overallPct / 100))})`,
+                        }}
+                      />
+                    </div>
+
+                    {journey.isFullyComplete && (
+                      <div className="px-3 py-2 rounded-xl bg-success/10 border border-success/30 text-success text-xs font-semibold flex items-center gap-2">
+                        <CheckCircle2 size={15} className="shrink-0" aria-hidden="true" />
+                        <span>Parcours complété à 100 % — Vous êtes prêt pour le jour J !</span>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      {journey.steps.map((step) => (
+                        <button
+                          key={step.id}
+                          type="button"
+                          onClick={() => launchJourneyStep(step.id)}
+                          className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            step.completed
+                              ? 'bg-success/8 border-success/30 hover:bg-success/12'
+                              : 'bg-canvas-bg hover:bg-surface-elevated border-border-subtle'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-6 h-6 rounded-full text-[11px] font-mono font-bold flex items-center justify-center shrink-0 ${
+                                step.completed
+                                  ? 'bg-success text-white'
+                                  : 'bg-surface border border-border-strong text-text-secondary'
+                              }`}
+                            >
+                              {step.completed ? '✓' : step.stepNumber}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs sm:text-sm font-semibold text-text-primary truncate">
+                                {step.title}
+                              </div>
+                              <div className="text-[11px] text-text-muted truncate">
+                                {step.detail}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span
+                              className={`text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded ${
+                                step.completed
+                                  ? 'bg-success/15 text-success'
+                                  : 'bg-surface text-text-secondary border border-border-subtle'
+                              }`}
+                            >
+                              {step.progressPct}%
+                            </span>
+                            <ArrowRight size={14} className="text-text-muted" aria-hidden="true" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-border-subtle">
                     <div className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                       Blocs évalués le jour J
                     </div>

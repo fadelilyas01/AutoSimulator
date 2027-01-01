@@ -1,4 +1,4 @@
-import { DEFAULT_PROGRESS, ExamRecord, Jurisdiction, UserProgress } from '../types';
+import { DEFAULT_PROGRESS, ExamRecord, Jurisdiction, RouteCompletion, UserProgress } from '../types';
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const VALID_JURISDICTIONS = new Set<Jurisdiction>(['qc', 'on', 'fr']);
@@ -63,10 +63,24 @@ export function parseUserProgress(raw: string): UserProgress {
       }
     }
 
+    const completedRoutes: Record<string, RouteCompletion> = {};
+    if (isPlainRecord(parsed.completedRoutes)) {
+      for (const [key, entry] of Object.entries(parsed.completedRoutes)) {
+        if (FORBIDDEN_KEYS.has(key) || key.length === 0 || key.length > 64) continue;
+        if (!isPlainRecord(entry)) continue;
+        const bestPct = Math.min(100, toSafeNonNegativeInt(entry.bestPct, 0));
+        const completedAt =
+          typeof entry.completedAt === 'string' ? entry.completedAt.slice(0, 64) : '';
+        completedRoutes[key] = { bestPct, completedAt };
+      }
+    }
+
     const totalQuestionsAnswered = toSafeNonNegativeInt(parsed.totalQuestionsAnswered);
     const correctAnswers = Math.min(toSafeNonNegativeInt(parsed.correctAnswers), totalQuestionsAnswered);
     const examAttempts = toSafeNonNegativeInt(parsed.examAttempts);
     const examPassed = typeof parsed.examPassed === 'boolean' ? parsed.examPassed : false;
+    const practicalExamPassed =
+      typeof parsed.practicalExamPassed === 'boolean' ? parsed.practicalExamPassed : false;
     const lastSessionDate =
       typeof parsed.lastSessionDate === 'string' && parsed.lastSessionDate.length <= 64
         ? parsed.lastSessionDate
@@ -79,6 +93,8 @@ export function parseUserProgress(raw: string): UserProgress {
       weakQuestions,
       examAttempts,
       examPassed,
+      practicalExamPassed,
+      completedRoutes,
       examHistory,
       lastSessionDate,
     };

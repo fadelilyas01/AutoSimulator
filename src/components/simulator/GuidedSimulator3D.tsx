@@ -3,6 +3,7 @@ import { Jurisdiction, Personality } from '../../types';
 import { JURISDICTIONS } from '../../data/jurisdictions';
 import { getGuidedRoutes, GuidedRoute, DrivingSkill } from '../../data/guidedRoutes';
 import { useTTS } from '../../hooks/useTTS';
+import { useProgress } from '../../hooks/useProgress';
 import DrivingScene3D, { SimPhase } from './DrivingScene3D';
 import SignGraphic from '../quiz/SignGraphic';
 import {
@@ -59,6 +60,7 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
 }) => {
   const jConfig = JURISDICTIONS[jurisdiction];
   const routes = useMemo(() => getGuidedRoutes(jurisdiction), [jurisdiction]);
+  const { progress, recordRouteCompletion } = useProgress();
 
   const [selectedRoute, setSelectedRoute] = useState<GuidedRoute | null>(null);
   const [waypointIndex, setWaypointIndex] = useState(0);
@@ -152,12 +154,20 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
       setSelectedChoice(null);
       setPhase('cruising');
     } else {
+      const correctCount = results.filter((r) => r.isCorrect).length;
+      const pct = Math.round((correctCount / Math.max(1, results.length)) * 100);
+      recordRouteCompletion(selectedRoute.id, pct);
       setRouteFinished(true);
     }
-  }, [selectedRoute, waypointIndex]);
+  }, [selectedRoute, waypointIndex, results, recordRouteCompletion]);
 
   // 1. Route Selector Screen
   if (!selectedRoute) {
+    const masteredRoutesCount = routes.filter(
+      (r) => (progress.completedRoutes[r.id]?.bestPct ?? 0) >= 75
+    ).length;
+    const routesProgressPct = Math.round((masteredRoutesCount / Math.max(1, routes.length)) * 100);
+
     return (
       <div className="min-h-[100dvh] w-full bg-canvas-bg overflow-x-clip safe-padding">
         <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-10 pb-12">
@@ -173,27 +183,54 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
             <span>Retour à l&apos;accueil</span>
           </button>
 
-          <div className="pb-6 mb-8 border-b border-border-subtle">
-            <p className="text-xs font-mono uppercase tracking-wider text-accent font-semibold mb-1">
-              Simulateur 3D Autonome · {jConfig.authority}
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
-              Conduite interactive guidée en 3D
-            </h1>
-            <p className="text-sm text-text-secondary mt-1.5 max-w-2xl leading-relaxed">
-              La voiture avance automatiquement en vue poste de conduite 3D. À chaque situation
-              réelle (zone scolaire, rond-point, 4-arrêts, autobus scolaire, corridor de sécurité,
-              hiver), elle s&apos;arrête pour tester votre décision avant d&apos;exécuter la manœuvre.
-            </p>
+          <div className="pb-6 mb-8 border-b border-border-subtle space-y-4">
+            <div>
+              <p className="text-xs font-mono uppercase tracking-wider text-accent font-semibold mb-1">
+                Simulateur 3D Autonome · {jConfig.authority}
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-text-primary tracking-tight">
+                Conduite interactive guidée en 3D
+              </h1>
+              <p className="text-sm text-text-secondary mt-1.5 max-w-2xl leading-relaxed">
+                La voiture avance automatiquement en vue poste de conduite 3D. À chaque situation
+                réelle (zone scolaire, rond-point, 4-arrêts, autobus scolaire, corridor de sécurité,
+                hiver), elle s&apos;arrête pour tester votre décision avant d&apos;exécuter la manœuvre.
+              </p>
+            </div>
+
+            <div className="bg-surface border border-border-subtle rounded-xl p-3.5 max-w-xl space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-text-primary">
+                  Progression des trajets 3D ({masteredRoutesCount}/{routes.length} maîtrisés)
+                </span>
+                <span className="font-mono tabular-nums font-bold text-accent">
+                  {routesProgressPct}%
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-canvas-bg border border-border-subtle overflow-hidden">
+                <div
+                  className={`h-full transition-transform duration-300 ease-out origin-left ${
+                    routesProgressPct === 100 ? 'bg-success' : 'bg-accent'
+                  }`}
+                  style={{
+                    transform: `scaleX(${Math.max(0.02, Math.min(1, routesProgressPct / 100))})`,
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {routes.map((route) => {
               const coverSrc = ROUTE_COVER_IMAGES[route.id];
+              const completion = progress.completedRoutes[route.id];
+              const routePassed = (completion?.bestPct ?? 0) >= 75;
               return (
               <div
                 key={route.id}
-                className="bg-surface border border-border-subtle rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between"
+                className={`bg-surface border rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between ${
+                  routePassed ? 'border-success/50' : 'border-border-subtle'
+                }`}
               >
                 <div>
                   {coverSrc && (
@@ -207,9 +244,21 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
                       <span className="absolute top-2.5 left-2.5 text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-cockpit-bg/85 text-white backdrop-blur-sm">
                         {route.difficulty}
                       </span>
-                      <span className="absolute top-2.5 right-2.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-cockpit-bg/85 text-cockpit-muted backdrop-blur-sm">
-                        {route.durationLabel}
-                      </span>
+                      {completion ? (
+                        <span
+                          className={`absolute top-2.5 right-2.5 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full backdrop-blur-sm ${
+                            routePassed
+                              ? 'bg-emerald-600/95 text-white'
+                              : 'bg-amber-600/95 text-white'
+                          }`}
+                        >
+                          {routePassed ? `✓ Validé · ${completion.bestPct}%` : `Meilleur · ${completion.bestPct}%`}
+                        </span>
+                      ) : (
+                        <span className="absolute top-2.5 right-2.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-cockpit-bg/85 text-cockpit-muted backdrop-blur-sm">
+                          {route.durationLabel}
+                        </span>
+                      )}
                     </div>
                   )}
                   <div className="p-5 space-y-3">
@@ -388,6 +437,23 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
           </button>
         </div>
       </header>
+
+      {/* Continuous Route Progress Bar (0% -> 100%) */}
+      <div className="h-1.5 w-full bg-cockpit-elevated shrink-0 z-20">
+        <div
+          className="h-full bg-blue-500 transition-transform duration-300 ease-out origin-left"
+          style={{
+            transform: `scaleX(${Math.max(
+              0.04,
+              Math.min(
+                1,
+                (results.length + (phase === 'maneuver' ? 0.85 : phase === 'decision' ? 0.45 : 0.15)) /
+                  Math.max(1, selectedRoute.waypoints.length)
+              )
+            )})`,
+          }}
+        />
+      </div>
 
       {/* Main 3D Viewport + Rear-View Mirror + Decision Overlay */}
       <div className="flex-1 relative min-h-0">

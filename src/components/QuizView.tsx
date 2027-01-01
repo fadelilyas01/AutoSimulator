@@ -96,7 +96,7 @@ const QuizView: React.FC<QuizViewProps> = ({
   category = null,
   personality = 'strict',
 }) => {
-  const { progress, recordAnswer, recordExamAttempt } = useProgress();
+  const { progress, recordAnswer, recordExamAttempt, recordPracticalExam } = useProgress();
   const jConfig = JURISDICTIONS[jurisdiction];
 
   const [questionsToUse, setQuestionsToUse] = useState<OfficialQuestion[]>([]);
@@ -448,9 +448,23 @@ const QuizView: React.FC<QuizViewProps> = ({
     } else if (isSingleQuestionMode) {
       onBackToMenu();
     } else {
+      if (isPracticalMode && questionsToUse.length > 0) {
+        const practicalPassed =
+          eliminatoryFaults === 0 && (score / questionsToUse.length) * 100 >= 75;
+        recordPracticalExam(practicalPassed);
+      }
       setQuizFinished(true);
     }
-  }, [currentIndex, questionsToUse.length, isSingleQuestionMode, onBackToMenu]);
+  }, [
+    currentIndex,
+    questionsToUse.length,
+    isSingleQuestionMode,
+    onBackToMenu,
+    isPracticalMode,
+    eliminatoryFaults,
+    score,
+    recordPracticalExam,
+  ]);
 
   if (questionsToUse.length === 0) {
     return (

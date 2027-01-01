@@ -225,6 +225,11 @@ export interface ExamRecord {
   total: number;
 }
 
+export interface RouteCompletion {
+  bestPct: number;
+  completedAt: string;
+}
+
 export interface UserProgress {
   totalQuestionsAnswered: number;
   correctAnswers: number;
@@ -232,6 +237,8 @@ export interface UserProgress {
   weakQuestions: string[];
   examAttempts: number;
   examPassed: boolean;
+  practicalExamPassed: boolean;
+  completedRoutes: Record<string, RouteCompletion>;
   examHistory: ExamRecord[];
   lastSessionDate: string;
 }
@@ -243,6 +250,8 @@ export const DEFAULT_PROGRESS: UserProgress = {
   weakQuestions: [],
   examAttempts: 0,
   examPassed: false,
+  practicalExamPassed: false,
+  completedRoutes: {},
   examHistory: [],
   lastSessionDate: '',
 };

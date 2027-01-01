@@ -51,8 +51,10 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
   onSelectMode,
   onBack,
 }) => {
-  const { progress, getCategorySuccessRate, getOverallSuccessRate } = useProgress();
+  const { progress, getCategorySuccessRate, getOverallSuccessRate, getJourneyProgress } =
+    useProgress();
   const overallRate = getOverallSuccessRate();
+  const journey = getJourneyProgress(jurisdiction);
   const jConfig = JURISDICTIONS[jurisdiction];
   const weakCount = progress.weakQuestions.length;
   const recentJurisdictionExams = progress.examHistory
@@ -105,6 +107,29 @@ const QuizMenu: React.FC<QuizMenuProps> = ({
                 </span>
               </p>
             </div>
+          </div>
+        </div>
+
+        {/* Global Journey Progress Strip */}
+        <div className="mb-8 bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-text-primary">
+              Progression vers votre examen ({journey.completedCount}/{journey.totalSteps} étapes
+              validées)
+            </span>
+            <span className="font-mono tabular-nums font-bold text-accent">
+              {journey.overallPct}%
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-canvas-bg border border-border-subtle overflow-hidden">
+            <div
+              className={`h-full transition-transform duration-300 ease-out origin-left ${
+                journey.isFullyComplete ? 'bg-success' : 'bg-accent'
+              }`}
+              style={{
+                transform: `scaleX(${Math.max(0.02, Math.min(1, journey.overallPct / 100))})`,
+              }}
+            />
           </div>
         </div>
 
