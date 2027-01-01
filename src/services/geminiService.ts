@@ -5,8 +5,28 @@ import { isAiAssistantEnabled } from '../utils/privacySettings';
 const API_BASE = '/api/instructor';
 const REQUEST_TIMEOUT_MS = 8000;
 const FEEDBACK_COOLDOWN_MS = 2200;
+const MAX_TRANSIENT_RETRIES = 1;
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 
 let lastFeedbackTimestamp = 0;
+
+function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const id = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(id);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 const LOCAL_FALLBACKS: Record<Personality, Record<GameEvent, string>> = {
   strict: {
@@ -59,32 +79,49 @@ async function postToProxy(
     return null;
   }
 
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  const onExternalAbort = () => controller.abort();
-  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+    const onExternalAbort = () => controller.abort();
+    externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
 
-  try {
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
+    try {
+      const response = await fetch(`${API_BASE}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
 
-    if (!response.ok) {
+      if (response.ok) {
+        const data: unknown = await response.json();
+        return parseInstructorResponse(data);
+      }
+
+      if (attempt < MAX_TRANSIENT_RETRIES && RETRYABLE_STATUSES.has(response.status)) {
+        const jitterMs = 250 * 2 ** attempt + Math.floor(Math.random() * 150);
+        await sleepWithAbort(jitterMs, externalSignal);
+        continue;
+      }
+
       return null;
+    } catch {
+      if (externalSignal?.aborted || attempt >= MAX_TRANSIENT_RETRIES) {
+        return null;
+      }
+      try {
+        await sleepWithAbort(300 + Math.floor(Math.random() * 150), externalSignal);
+      } catch {
+        return null;
+      }
+    } finally {
+      window.clearTimeout(timeoutId);
+      externalSignal?.removeEventListener('abort', onExternalAbort);
     }
-
-    const data: unknown = await response.json();
-    return parseInstructorResponse(data);
-  } catch {
-    return null;
-  } finally {
-    window.clearTimeout(timeoutId);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
+
+  return null;
 }
 
 export const getInstructorFeedback = async (

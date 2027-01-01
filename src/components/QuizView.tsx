@@ -3,12 +3,19 @@ import { Jurisdiction, OfficialQuestion, QuizMode, Personality } from '../types'
 import { JURISDICTIONS } from '../data/jurisdictions';
 import { loadPoolForJurisdiction, loadPracticalExamBank } from '../data/questionLoader';
 import { QUIZ_CATEGORIES } from '../data/quizCategories';
+import {
+  shuffle,
+  pickFreshQuestions,
+  computeExamPassed as evaluateExamPassed,
+  computePracticalExamPassed,
+} from '../domain/quizEngine';
 import { useProgress } from '../hooks/useProgress';
 import { getScenarioExplanation } from '../services/geminiService';
 import SignGraphic from './quiz/SignGraphic';
 import RoadSceneGraphic from './quiz/RoadSceneGraphic';
 import { ExamTimer, QuestionTimer } from './quiz/QuizTimers';
 import ExamReviewPanel, { AnsweredEntry } from './quiz/ExamReviewPanel';
+import ExamSectionStepper from './quiz/ExamSectionStepper';
 import {
   CheckCircle2,
   XCircle,
@@ -34,16 +41,6 @@ interface QuizViewProps {
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
-
-function shuffle<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 const SEEN_STORAGE_KEY = 'autoecole_seen_questions_v1';
 
 function loadSeenIds(): Set<string> {
@@ -64,27 +61,6 @@ function saveSeenIds(ids: Set<string>): void {
   } catch {
     // Ignore storage errors
   }
-}
-
-function pickFreshQuestions(
-  pool: OfficialQuestion[],
-  count: number,
-  seenIds: Set<string>
-): OfficialQuestion[] {
-  const uniqueMap = new Map<string, OfficialQuestion>();
-  for (const q of pool) {
-    if (!uniqueMap.has(q.id)) uniqueMap.set(q.id, q);
-  }
-  const uniquePool = Array.from(uniqueMap.values());
-  const unseen = shuffle(uniquePool.filter((q) => !seenIds.has(q.id)));
-
-  if (unseen.length >= count) {
-    return unseen.slice(0, count);
-  }
-
-  // Only recycle already-seen questions once all unseen questions are used
-  const seen = shuffle(uniquePool.filter((q) => seenIds.has(q.id)));
-  return [...unseen, ...seen].slice(0, count);
 }
 
 const QuizView: React.FC<QuizViewProps> = ({
@@ -282,14 +258,8 @@ const QuizView: React.FC<QuizViewProps> = ({
   }, [initializeSession]);
 
   const computeExamPassed = useCallback(
-    (statsMap: Record<string, { answered: number; correct: number }>, totalMistakes: number) => {
-      if (jurisdiction === 'fr') return totalMistakes < 5;
-      return jConfig.sections.every((sec) => {
-        const st = statsMap[sec.id];
-        if (!st || st.answered === 0) return false;
-        return (st.correct / st.answered) * 100 >= sec.passThresholdPct;
-      });
-    },
+    (statsMap: Record<string, { answered: number; correct: number }>, totalMistakes: number) =>
+      evaluateExamPassed(jurisdiction, jConfig.sections, statsMap, totalMistakes),
     [jurisdiction, jConfig.sections]
   );
 
@@ -449,8 +419,11 @@ const QuizView: React.FC<QuizViewProps> = ({
       onBackToMenu();
     } else {
       if (isPracticalMode && questionsToUse.length > 0) {
-        const practicalPassed =
-          eliminatoryFaults === 0 && (score / questionsToUse.length) * 100 >= 75;
+        const practicalPassed = computePracticalExamPassed(
+          score,
+          questionsToUse.length,
+          eliminatoryFaults
+        );
         recordPracticalExam(practicalPassed);
       }
       setQuizFinished(true);
@@ -484,7 +457,7 @@ const QuizView: React.FC<QuizViewProps> = ({
       (isExamKioskMode
         ? computeExamPassed(sectionStats, mistakes)
         : isPracticalMode
-          ? eliminatoryFaults === 0 && (score / questionsToUse.length) * 100 >= 75
+          ? computePracticalExamPassed(score, questionsToUse.length, eliminatoryFaults)
           : (score / questionsToUse.length) * 100 >= 75);
 
     return (
@@ -608,38 +581,12 @@ const QuizView: React.FC<QuizViewProps> = ({
           </div>
 
           {/* Official Exam Section Stepper Bar */}
-          {isExamKioskMode && jConfig.sections.length > 1 && (
-            <div
-              className="mb-4 sm:mb-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"
-              aria-label="Progression des sections de l'examen"
-            >
-              {jConfig.sections.map((sec, idx) => {
-                const answeredInSec = sectionStats[sec.id]?.answered ?? 0;
-                const isCurrent = sec.id === currentQuestion.section;
-                const isCompleted = answeredInSec >= sec.targetCount;
-                return (
-                  <div
-                    key={sec.id}
-                    className={`rounded-lg border px-3 py-2 transition-colors ${
-                      isCurrent
-                        ? 'bg-accent/10 border-accent text-text-primary'
-                        : isCompleted
-                          ? 'bg-success/10 border-success/30 text-success'
-                          : 'bg-surface-elevated border-border-subtle text-text-muted'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 text-[11px] font-semibold">
-                      <span className="truncate">
-                        {idx + 1}. {sec.label}
-                      </span>
-                      <span className="font-mono tabular-nums shrink-0">
-                        {answeredInSec}/{sec.targetCount}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          {isExamKioskMode && (
+            <ExamSectionStepper
+              sections={jConfig.sections}
+              currentSectionId={currentQuestion.section}
+              sectionStats={sectionStats}
+            />
           )}
 
           {/* Scenario Countdown */}

@@ -74,4 +74,33 @@ describe('Static Invariants & Compliance Checks (Offline)', () => {
       'QuizView must prioritize unseen questions across sessions'
     );
   });
+
+  it('verifies contract-first API schema, ARCHITECTURE.md, PWA Service Worker, and anti-monolith limits', () => {
+    const schemaPath = path.join(ROOT, 'protocol', 'instructor-api.v1.json');
+    assert.ok(fs.existsSync(schemaPath), 'protocol/instructor-api.v1.json missing');
+    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    assert.ok(schema.$schema.includes('2020-12'), 'API schema must target JSON Schema 2020-12');
+    assert.ok(schema.$defs?.feedbackRequest, 'feedbackRequest definition missing from API schema');
+
+    assert.ok(fs.existsSync(path.join(ROOT, 'ARCHITECTURE.md')), 'ARCHITECTURE.md missing');
+    assert.ok(fs.existsSync(path.join(ROOT, 'public', 'sw.js')), 'public/sw.js Service Worker missing');
+
+    // Enforce anti-monolith line cap (<= 850 lines) across React components and domain modules
+    const checkDir = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          checkDir(full);
+        } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+          const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/).length;
+          assert.ok(
+            lines <= 850,
+            `Anti-monolith gate failed: ${path.relative(ROOT, full)} has ${lines} lines (max 850)`
+          );
+        }
+      }
+    };
+    checkDir(path.join(ROOT, 'src', 'components'));
+    checkDir(path.join(ROOT, 'src', 'domain'));
+  });
 });

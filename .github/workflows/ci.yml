@@ -48,3 +48,8 @@ jobs:
             echo "ERROR: Secret or client-side AI SDK reference detected in dist/"
             exit 1
           fi
+
+      - name: Generate verifiable build checksums (SHA256SUMS)
+        run: |
+          (cd dist && find . -type f | sort | xargs sha256sum > ../SHA256SUMS)
+          head -n 20 SHA256SUMS

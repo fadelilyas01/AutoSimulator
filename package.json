@@ -7,9 +7,9 @@
     "dev": "vite",
     "server": "node server/index.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test --test-timeout=30000 tests/*.test.mjs",
     "build": "vite build",
-    "ci": "npm run typecheck && npm test && npm run build",
+    "ci": "npm run typecheck && npm test && npm run build && npm audit --audit-level=low",
     "preview": "vite preview"
   },
   "dependencies": {

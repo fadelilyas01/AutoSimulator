@@ -1,4 +1,5 @@
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -278,10 +279,11 @@ function tryServeStatic(req, res, pathname, origin) {
   }
 
   const ext = path.extname(targetFile).toLowerCase();
+  const isNoCacheAsset = ext === '.html' || path.basename(targetFile) === 'sw.js';
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   setBaseSecurityHeaders(res, origin);
   res.setHeader('Content-Type', contentType);
-  res.setHeader('Cache-Control', ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable');
+  res.setHeader('Cache-Control', isNoCacheAsset ? 'no-cache' : 'public, max-age=31536000, immutable');
   res.writeHead(200);
   fs.createReadStream(targetFile).pipe(res);
   return true;
@@ -289,9 +291,26 @@ function tryServeStatic(req, res, pathname, origin) {
 
 export function createAppServer() {
   return http.createServer(async (req, res) => {
+    const startedAt = Date.now();
+    const requestId = crypto.randomUUID();
     const origin = req.headers.origin;
     const host = req.headers.host || '';
     const pathname = (req.url || '/').split('?')[0];
+
+    res.setHeader('X-Request-Id', requestId);
+    res.on('finish', () => {
+      if (process.env.NODE_ENV === 'test' || !pathname.startsWith('/api/')) return;
+      const entry = {
+        ts: new Date().toISOString(),
+        level: res.statusCode >= 500 ? 'error' : 'info',
+        requestId,
+        method: req.method,
+        path: pathname,
+        status: res.statusCode,
+        durationMs: Date.now() - startedAt,
+      };
+      process.stdout.write(`${JSON.stringify(entry)}\n`);
+    });
 
     if (!isAllowedHost(host)) {
       sendJson(res, 403, { error: 'Forbidden host' });
