@@ -1,5 +1,6 @@
 import { OfficialQuestion } from '../types';
 import { ONTARIO_REAL_LIFE_EXTRA } from './ontarioRealLifeExtra';
+import { ONTARIO_EXAM_PACK_2 } from './ontarioExamPack2';
 
 const ONTARIO_BASE_QUESTIONS: OfficialQuestion[] = [
   // === SECTION 1 : RULES OF THE ROAD (rules) ===
@@ -411,4 +412,5 @@ const ONTARIO_BASE_QUESTIONS: OfficialQuestion[] = [
 export const ONTARIO_QUESTIONS: OfficialQuestion[] = [
   ...ONTARIO_BASE_QUESTIONS,
   ...ONTARIO_REAL_LIFE_EXTRA,
+  ...ONTARIO_EXAM_PACK_2,
 ];

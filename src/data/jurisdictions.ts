@@ -14,9 +14,9 @@ export const JURISDICTIONS: Record<Jurisdiction, JurisdictionConfig> = {
     examDurationSeconds: 45 * 60,
     examSummary: '3 sections · 75 % requis par section · Correction à la fin',
     sections: [
-      { id: 'csr', label: 'Code de la sécurité routière', passThresholdPct: 75, targetCount: 12 },
-      { id: 'signalisation', label: 'Signalisation routière', passThresholdPct: 75, targetCount: 10 },
-      { id: 'comportements', label: 'Comportements sécuritaires', passThresholdPct: 75, targetCount: 16 },
+      { id: 'csr', label: 'Code de la sécurité routière', passThresholdPct: 75, targetCount: 16 },
+      { id: 'signalisation', label: 'Signalisation routière', passThresholdPct: 75, targetCount: 12 },
+      { id: 'comportements', label: 'Comportements sécuritaires', passThresholdPct: 75, targetCount: 20 },
     ],
   },
   on: {
@@ -32,8 +32,8 @@ export const JURISDICTIONS: Record<Jurisdiction, JurisdictionConfig> = {
     examDurationSeconds: 30 * 60,
     examSummary: '2 sections · 80 % requis par section · Correction à la fin',
     sections: [
-      { id: 'rules', label: 'Règles de la route (Rules)', passThresholdPct: 80, targetCount: 15 },
-      { id: 'signs', label: 'Signalisation (Road Signs)', passThresholdPct: 80, targetCount: 15 },
+      { id: 'rules', label: 'Règles de la route (Rules)', passThresholdPct: 80, targetCount: 20 },
+      { id: 'signs', label: 'Signalisation (Road Signs)', passThresholdPct: 80, targetCount: 20 },
     ],
   },
   fr: {

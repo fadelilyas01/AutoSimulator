@@ -80,6 +80,49 @@ function shuffle<T>(items: T[]): T[] {
   return arr;
 }
 
+const SEEN_STORAGE_KEY = 'autoecole_seen_questions_v1';
+
+function loadSeenIds(): Set<string> {
+  try {
+    const raw = sessionStorage.getItem(SEEN_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((id): id is string => typeof id === 'string'));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSeenIds(ids: Set<string>): void {
+  try {
+    sessionStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(Array.from(ids).slice(-200)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function pickFreshQuestions(
+  pool: OfficialQuestion[],
+  count: number,
+  seenIds: Set<string>
+): OfficialQuestion[] {
+  const uniqueMap = new Map<string, OfficialQuestion>();
+  for (const q of pool) {
+    if (!uniqueMap.has(q.id)) uniqueMap.set(q.id, q);
+  }
+  const uniquePool = Array.from(uniqueMap.values());
+  const unseen = shuffle(uniquePool.filter((q) => !seenIds.has(q.id)));
+
+  if (unseen.length >= count) {
+    return unseen.slice(0, count);
+  }
+
+  // Only recycle already-seen questions once all unseen questions are used
+  const seen = shuffle(uniquePool.filter((q) => seenIds.has(q.id)));
+  return [...unseen, ...seen].slice(0, count);
+}
+
 const QuizView: React.FC<QuizViewProps> = ({
   jurisdiction,
   onBackToMenu,
@@ -110,6 +153,12 @@ const QuizView: React.FC<QuizViewProps> = ({
   const [loadingExplain, setLoadingExplain] = useState(false);
   const [retryModeActive, setRetryModeActive] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const weakQuestionsRef = useRef<string[]>(progress.weakQuestions);
+  const seenIdsRef = useRef<Set<string>>(loadSeenIds());
+
+  useEffect(() => {
+    weakQuestionsRef.current = progress.weakQuestions;
+  }, [progress.weakQuestions]);
 
   const isSingleQuestionMode = Boolean(forcedQuestionType);
   const isExamKioskMode = mode === 'examen' && !retryModeActive;
@@ -117,6 +166,7 @@ const QuizView: React.FC<QuizViewProps> = ({
 
   const buildQuestionSet = useCallback((): OfficialQuestion[] => {
     const pool = getPoolForJurisdiction(jurisdiction);
+    const seen = seenIdsRef.current;
 
     if (forcedQuestionType) {
       const signMatch =
@@ -132,7 +182,7 @@ const QuizView: React.FC<QuizViewProps> = ({
     }
 
     if (mode === 'revisions') {
-      const weakSet = new Set(progress.weakQuestions);
+      const weakSet = new Set(weakQuestionsRef.current);
       const weakInJurisdiction = pool.filter((q) => weakSet.has(q.id));
       const allWeak =
         weakInJurisdiction.length > 0
@@ -140,43 +190,52 @@ const QuizView: React.FC<QuizViewProps> = ({
           : [...QUEBEC_QUESTIONS, ...ONTARIO_QUESTIONS, ...FRANCE_OFFICIAL_POOL].filter((q) =>
               weakSet.has(q.id)
             );
-      return allWeak.length > 0 ? shuffle(allWeak).slice(0, 14) : shuffle(pool).slice(0, 10);
+      return allWeak.length > 0 ? shuffle(allWeak).slice(0, 14) : pickFreshQuestions(pool, 10, seen);
     }
 
     if (mode === 'examen') {
       if (jurisdiction === 'qc' || jurisdiction === 'on') {
         const assembled: OfficialQuestion[] = [];
         for (const sec of jConfig.sections) {
-          const secQuestions = shuffle(pool.filter((q) => q.section === sec.id));
-          assembled.push(...secQuestions.slice(0, sec.targetCount));
+          const secPool = pool.filter((q) => q.section === sec.id);
+          assembled.push(...pickFreshQuestions(secPool, sec.targetCount, seen));
         }
         return assembled;
       }
-      return shuffle(pool).slice(0, 20);
+      return pickFreshQuestions(pool, 20, seen);
     }
 
     if (mode === 'scenario') {
       const scenarios = pool.filter((q) => Boolean(q.scenario || q.sceneType));
-      return shuffle(scenarios.length > 0 ? scenarios : pool).slice(0, 12);
+      return pickFreshQuestions(scenarios.length > 0 ? scenarios : pool, 12, seen);
     }
 
     if (mode === 'thematique' && category) {
       const bySection = pool.filter((q) => q.section === category);
-      if (bySection.length > 0) return shuffle(bySection).slice(0, 14);
+      if (bySection.length > 0) return pickFreshQuestions(bySection, 14, seen);
       const byCat = pool.filter((q) => q.category === category);
-      return shuffle(byCat.length > 0 ? byCat : pool).slice(0, 12);
+      return pickFreshQuestions(byCat.length > 0 ? byCat : pool, 12, seen);
     }
 
-    return shuffle(pool).slice(0, 12);
-  }, [jurisdiction, forcedQuestionType, mode, category, jConfig.sections, progress.weakQuestions]);
+    return pickFreshQuestions(pool, 12, seen);
+  }, [jurisdiction, forcedQuestionType, mode, category, jConfig.sections]);
 
   const initializeSession = useCallback((customQuestions?: OfficialQuestion[], isRetry = false) => {
     abortRef.current?.abort();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    const nextQuestions = customQuestions ?? buildQuestionSet();
+    if (!isRetry) {
+      const poolSize = getPoolForJurisdiction(jurisdiction).length;
+      if (seenIdsRef.current.size >= poolSize) {
+        seenIdsRef.current.clear();
+      }
+      nextQuestions.forEach((q) => seenIdsRef.current.add(q.id));
+      saveSeenIds(seenIdsRef.current);
+    }
     setRetryModeActive(isRetry);
-    setQuestionsToUse(customQuestions ?? buildQuestionSet());
+    setQuestionsToUse(nextQuestions);
     setDeferredIds([]);
     setCurrentIndex(0);
     setPendingOption(null);
@@ -190,7 +249,7 @@ const QuizView: React.FC<QuizViewProps> = ({
     setExamTimedOut(false);
     setAiExplanation(null);
     setLoadingExplain(false);
-  }, [buildQuestionSet]);
+  }, [buildQuestionSet, jurisdiction]);
 
   useEffect(() => {
     initializeSession();

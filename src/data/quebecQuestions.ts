@@ -1,5 +1,6 @@
 import { OfficialQuestion } from '../types';
 import { QUEBEC_REAL_LIFE_EXTRA } from './quebecRealLifeExtra';
+import { QUEBEC_EXAM_PACK_2 } from './quebecExamPack2';
 
 const QUEBEC_BASE_QUESTIONS: OfficialQuestion[] = [
   // === SECTION 1 : CODE DE LA SÉCURITÉ ROUTIÈRE (csr) ===
@@ -604,4 +605,5 @@ const QUEBEC_BASE_QUESTIONS: OfficialQuestion[] = [
 export const QUEBEC_QUESTIONS: OfficialQuestion[] = [
   ...QUEBEC_BASE_QUESTIONS,
   ...QUEBEC_REAL_LIFE_EXTRA,
+  ...QUEBEC_EXAM_PACK_2,
 ];
