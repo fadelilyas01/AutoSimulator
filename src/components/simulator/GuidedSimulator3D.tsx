@@ -441,7 +441,7 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
       {/* Continuous Route Progress Bar (0% -> 100%) */}
       <div className="h-1.5 w-full bg-cockpit-elevated shrink-0 z-20">
         <div
-          className="h-full bg-blue-500 transition-transform duration-300 ease-out origin-left"
+          className="h-full bg-accent transition-transform duration-300 ease-out origin-left"
           style={{
             transform: `scaleX(${Math.max(
               0.04,
@@ -542,7 +542,7 @@ const GuidedSimulator3D: React.FC<GuidedSimulator3DProps> = ({
 
         {/* Maneuver Executing Pill */}
         {phase === 'maneuver' && (
-          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 bg-emerald-600/95 text-white rounded-xl px-4 py-2 text-xs font-semibold shadow-lg whitespace-nowrap max-w-[92%] truncate">
+          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 bg-success text-white rounded-xl px-4 py-2 text-xs font-semibold shadow-lg whitespace-nowrap max-w-[92%] truncate">
             Exécution de la manœuvre sécuritaire en cours...
           </div>
         )}

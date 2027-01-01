@@ -85,7 +85,7 @@ describe('Static Invariants & Compliance Checks (Offline)', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'ARCHITECTURE.md')), 'ARCHITECTURE.md missing');
     assert.ok(fs.existsSync(path.join(ROOT, 'public', 'sw.js')), 'public/sw.js Service Worker missing');
 
-    // Enforce anti-monolith line cap (<= 850 lines) across React components and domain modules
+    // Enforce strict Staff anti-monolith line cap (<= 800 lines) across React components and domain modules
     const checkDir = (dir) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
@@ -94,8 +94,8 @@ describe('Static Invariants & Compliance Checks (Offline)', () => {
         } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
           const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/).length;
           assert.ok(
-            lines <= 850,
-            `Anti-monolith gate failed: ${path.relative(ROOT, full)} has ${lines} lines (max 850)`
+            lines <= 800,
+            `Anti-monolith gate failed: ${path.relative(ROOT, full)} has ${lines} lines (max 800)`
           );
         }
       }

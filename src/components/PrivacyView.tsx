@@ -167,7 +167,7 @@ const PrivacyView: React.FC<PrivacyViewProps> = ({ onBack, onDataErased }) => {
                   <button
                     type="button"
                     onClick={handleErase}
-                    className="flex-1 min-h-[48px] px-3 py-2.5 bg-danger hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
+                    className="flex-1 min-h-[48px] px-3 py-2.5 bg-danger hover:bg-danger/90 text-white text-xs font-bold rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                   >
                     Confirmer la suppression
                   </button>
